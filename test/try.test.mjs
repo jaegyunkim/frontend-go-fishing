@@ -62,3 +62,19 @@ test('브리핑은 바다·물때·해와 달까지, 잠긴 섹션은 제목만 
   assert.doesNotMatch(html, /네이버지도 길찾기|통행료 ?[0-9]/);
   assert.match(html, /safety-note/); assert.match(html, /register\.html/);
 });
+
+test('체험 입력창은 비활성 + 안내 문구, 보내기(엔터)·입력창을 누르면 베타 사용자 신청 페이지로', () => {
+  const h = read('try.html'), js = read('try.js');
+  assert.match(h, /<input id="msg"[^>]*placeholder="[^"]*베타 사용자 신청[^"]*"[^>]*disabled>/);
+  assert.doesNotMatch(js, /\$\('#msg'\)\.disabled = false/);
+  assert.match(js, /addEventListener\('submit', e => \{ e\.preventDefault\(\); goRegister\(\); \}\)/);
+  assert.match(js, /location\.href = 'register\.html'/);
+});
+
+test("질문 버튼은 '오늘 추천해줘'만 열림, 나머지 질문 버튼·예보 범위 밖 제안 버튼은 베타 안내", () => {
+  const js = read('try.js');
+  assert.match(js, /const OPEN_ASK = '오늘 추천해줘'/);
+  assert.match(js, /b\.message === OPEN_ASK \|\| isPick\(b\) \? actionLock\(b\) : ASK_LOCK\(b\.label\)/);
+  assert.match(js, /b\.onclick = \(\) => openBeta\(ASK_LOCK\(x\.label\)\)/);
+  assert.match(js, /\{ label: '오늘 가까운 바다 추천해줘', message: '오늘 추천해줘' \}/);
+});

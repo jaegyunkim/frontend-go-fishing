@@ -18,10 +18,10 @@
 .origin-now{margin:0 0 12px;border-left:4px solid var(--acc);padding:4px 0 4px 12px;font-size:15px;color:var(--sub)}
 .origin-now b{color:var(--ink)}
 .origin-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-/* 출발지 입력·현재 위치 버튼: 앱 공통 행동 버튼(.act)과 같은 색·모양 */
-.origin-btns .ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:8px 12px;border-radius:14px;border:1.5px solid var(--acc);background:var(--accSoft);color:var(--accInk);font-size:15px;font-weight:700;box-shadow:0 2px 6px rgba(8,145,178,.15);cursor:pointer;transition:transform .12s,box-shadow .12s,background .12s;-webkit-tap-highlight-color:transparent}
-.origin-btns .ghost:hover{background:#d2f0f8;box-shadow:0 4px 12px rgba(8,145,178,.22)}
-.origin-btns .ghost:active{transform:scale(.96);box-shadow:0 1px 3px rgba(8,145,178,.2)}
+/* 출발지 버튼(현재 위치로·주소로 찾기): 보내기(위쪽 화살표) 버튼과 같은 청록→파랑 그라데이션·흰 글자·그림자 */
+.origin-btns .ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:8px 12px;border-radius:14px;border:0;background:var(--grad);color:#fff;font-size:15px;font-weight:700;box-shadow:0 4px 14px rgba(37,99,235,.35);cursor:pointer;transition:transform .12s,box-shadow .12s,filter .12s;-webkit-tap-highlight-color:transparent}
+.origin-btns .ghost:hover{filter:brightness(1.06);box-shadow:0 6px 18px rgba(37,99,235,.4)}
+.origin-btns .ghost:active{transform:scale(.96);box-shadow:0 2px 6px rgba(37,99,235,.3)}
 .origin-btns .ghost:disabled{opacity:.55;cursor:default;transform:none}
 .try-add{width:100%;margin-top:10px;min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px dashed var(--accLine);border-radius:14px;background:#fff;color:var(--accInk);font-size:14.5px;font-weight:700;cursor:pointer}
 .lock-tag{font-size:11.5px;font-weight:800;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:999px;padding:1px 8px;white-space:nowrap}
@@ -33,7 +33,10 @@
 .try-composer{margin-top:10px;padding:0;border-top:0;background:transparent}
 .try-composer .composer-field{flex:1;display:flex}
 .try-composer input{width:100%}
-.try-composer input:disabled,.try-composer button:disabled{opacity:.5}
+/* 체험: 입력창은 비활성(안내 문구로 베타 신청 유도), 입력창·보내기 버튼을 누르면 신청 페이지로 */
+.try-composer .composer-field{cursor:pointer}
+.try-composer input:disabled{pointer-events:none;opacity:1;background:var(--panelSoft);border:1.5px dashed var(--accLine);color:var(--accInk);-webkit-text-fill-color:var(--accInk)}
+.try-composer input:disabled::placeholder{color:var(--accInk);opacity:1;font-size:14px;font-weight:600}
 .try-composer button{color:#fff;flex:none;height:46px;width:46px;display:grid;place-items:center}
 .try-left{margin:8px 0 0;text-align:center;font-size:13px;color:var(--sub)}
 .try-left b{color:var(--accInk)}

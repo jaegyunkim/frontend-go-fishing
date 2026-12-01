@@ -46,6 +46,11 @@ $('#betaClose').onclick = () => $('#betaDialog').close();
 $('#btnMoreOrigin').onclick = () => openBeta('체험에서는 출발지를 1곳만 쓸 수 있어요. 베타 계정이 있으면 자주 출발하는 곳을 5곳까지 저장해 두고 골라 쓸 수 있어요.');
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', e => { if (e.target === d) d.close(); });
 const POINT_LOCK = name => `체험에서는 포인트 브리핑을 1곳만 볼 수 있어요.${name ? ` ${name}` : ' 다른 포인트'} 브리핑부터는 베타 계정으로 볼 수 있어요.`;
+// 체험에서 누를 수 있는 질문 버튼은 '오늘 가까운 바다 추천'(오늘 추천해줘) 하나뿐. 나머지 질문 버튼은 베타 안내
+const OPEN_ASK = '오늘 추천해줘';
+const ASK_LOCK = label => `체험에서는 '오늘 가까운 바다 추천'만 이용할 수 있어요. ${label ? `'${label}' 같은 질문` : '다른 질문'}은 베타 계정으로 할 수 있어요.`;
+// 추천 결과의 포인트 고르기 버튼("1번 안내해줘")은 질문이 아니라 브리핑 열기라 포인트 잠금 규칙(1순위 1곳)을 따른다
+const isPick = b => b.pointId || /^\d번 안내해줘$/.test(b.message);
 const RANK_LOCK = '체험에서는 추천 1순위 브리핑만 볼 수 있어요. 2·3순위 포인트 브리핑은 베타 계정으로 볼 수 있어요.';
 /** 이 포인트를 체험에서 열 수 있는지: 이미 본 브리핑과 같은 포인트만, 아직 안 봤으면 추천은 1순위만(대표 포인트 목록은 아무거나 1곳) */
 function lockReason(pointId, name, rank = null) {
@@ -67,13 +72,12 @@ function setOrigin(label) {
   const changed = origin?.label && origin.label !== label;
   origin = { label }; store.set('gofishing.demoOrigin', origin);
   $('#originNow').innerHTML = `<b>${esc(label)}</b> <span>에서 출발해요</span>`;
-  $('#msg').disabled = false; $('#composer button').disabled = false;
   if (!$('#chat').dataset.started || changed) startChat(changed);
 }
 function startChat(changed = false) {
   const chat = $('#chat'); if (!chat.dataset.started) chat.innerHTML = '';
   chat.dataset.started = '1';
-  bubble('bot', md(changed ? `출발지를 **${origin.label}**(으)로 바꿨어요. 체험에서는 출발지 1곳만 쓸 수 있어서 이전 출발지 대신 이곳을 기준으로 볼게요.` : `**${origin.label}** 기준으로 볼게요. 무엇이 궁금하세요? 아래 버튼을 누르거나 직접 물어보세요.`));
+  bubble('bot', md(changed ? `출발지를 **${origin.label}**(으)로 바꿨어요. 체험에서는 출발지 1곳만 쓸 수 있어서 이전 출발지 대신 이곳을 기준으로 볼게요.` : `**${origin.label}** 기준으로 볼게요. 무엇이 궁금하세요? 아래 버튼을 눌러 보세요. 직접 질문은 베타 계정에서 할 수 있어요.`));
   renderMessage({ type: 'actions', buttons: [{ label: '오늘 가까운 바다 추천해줘', message: '오늘 추천해줘' }, { label: '내일 추천해줘', message: '내일 추천해줘' }, { label: '대표 포인트 알려줘', message: '대표 포인트 알려줘' }, { label: '이번주 토요일 바다 날씨', message: '이번주 토요일 바다 날씨 알려줘' }] });
 }
 let locating = false;
@@ -122,7 +126,7 @@ async function send(text, extra = {}) {
   if (sending) { toast('앞 질문의 답을 준비하고 있어요. 잠시만 기다려 주세요.'); return; }
   const left = store.get('gofishing.demoLeft');
   if (left?.day === kstDay() && left.left <= 0) { openBeta(`체험 질문은 하루 ${left.max}번까지예요. 베타 계정이 있으면 더 많이 물어보고 포인트를 여러 곳 비교할 수 있어요.`); return; }
-  sending = true; const btn = $('#composer button'); btn.disabled = true;
+  sending = true;
   bubble('user', esc(text));
   const t = document.createElement('div'); t.className = 'typing'; t.textContent = '공공데이터를 조회하고 있어요…'; chat.appendChild(t); scroll();
   try {
@@ -135,9 +139,12 @@ async function send(text, extra = {}) {
     t.remove();
     if (e.code === 'DEMO_LIMIT') { drawLeft({ max: store.get('gofishing.demoLeft')?.max ?? 10, left: 0 }); bubble('bot', md(e.message)); openBeta(e.message); }
     else bubble('bot', md(e.friendly || e.status === 429 || e.status === 400 ? e.message : `서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.`));
-  } finally { sending = false; btn.disabled = !origin; }
+  } finally { sending = false; }
 }
-$('#composer').addEventListener('submit', e => { e.preventDefault(); const v = $('#msg').value; $('#msg').value = ''; send(v); });
+// 체험에서는 직접 입력을 막는다(입력창 비활성). 보내기(엔터) 버튼이나 입력창을 누르면 베타 사용자 신청 페이지로
+const goRegister = () => { location.href = 'register.html'; };
+$('#composer').addEventListener('submit', e => { e.preventDefault(); goRegister(); });
+$('#composer .composer-field').addEventListener('click', goRegister);
 
 /** 번호로 고르는 버튼(“2번 안내해줘”)을 마지막 목록의 포인트로 바꿔 잠금 여부를 판단 */
 function actionLock(b) {
@@ -153,14 +160,14 @@ function renderMessage(m) {
       const h = m.data;
       const el = node(`<h3>⏳ 예보 신뢰 범위 밖이에요</h3><div class="hz-text">${esc(h.text)}</div><div class="hz-ask">이렇게 다시 물어보세요</div><div class="actions hz-actions"></div>`, 'card horizon');
       const box = el.querySelector('.hz-actions');
-      for (const x of h.suggestions ?? []) { const b = document.createElement('button'); b.type = 'button'; b.className = 'act'; b.innerHTML = actBtn(x.label); b.onclick = () => send(x.message); box.appendChild(b); }
+      for (const x of h.suggestions ?? []) { const b = document.createElement('button'); b.type = 'button'; b.className = 'act locked'; b.innerHTML = actBtn(x.label, '🔒', '') + LOCK_TAG; b.onclick = () => openBeta(ASK_LOCK(x.label)); box.appendChild(b); }
       break;
     }
     case 'actions': {
       chat.querySelectorAll('.actions.fresh').forEach(x => x.classList.remove('fresh'));
       const d = node('', 'actions fresh'); d.setAttribute('role', 'group'); d.setAttribute('aria-label', '추천 질문');
       for (const b of m.buttons) {
-        const isOrigin = b.message === '출발지는 ', lock = isOrigin ? null : actionLock(b);
+        const isOrigin = b.message === '출발지는 ', lock = isOrigin ? null : b.message === OPEN_ASK || isPick(b) ? actionLock(b) : ASK_LOCK(b.label);
         const el = document.createElement('button'); el.type = 'button'; el.className = 'act' + (lock ? ' locked' : '');
         el.innerHTML = isOrigin ? actBtn('출발지 바꾸기', '📍') : actBtn(b.label, lock ? '🔒' : '💬', lock ? '' : '›') + (lock ? LOCK_TAG : '');
         el.onclick = () => {
@@ -302,5 +309,5 @@ function renderBriefing(b) {
 
 // ---------- 시작 ----------
 drawLeft();
-if (origin?.label) { $('#originNow').innerHTML = `<b>${esc(origin.label)}</b> <span>에서 출발해요</span>`; $('#msg').disabled = false; $('#composer button').disabled = false; startChat(); }
+if (origin?.label) { $('#originNow').innerHTML = `<b>${esc(origin.label)}</b> <span>에서 출발해요</span>`; startChat(); }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
