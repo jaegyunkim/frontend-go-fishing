@@ -40,7 +40,7 @@
   function safePage() {
     // 이 정적 사이트의 알려진 화면 이름만 전송, 임의 경로·query·hash·origin은 제외.
     const leaf = location.pathname.split('/').pop() || 'index.html';
-    return ['index.html', 'admin.html', 'register.html', 'server-settings.html'].includes(leaf) ? leaf : '[page]';
+    return ['index.html', 'admin.html', 'register.html', 'server-settings.html', 'try.html'].includes(leaf) ? leaf : '[page]';
   }
   function safeStack(value) {
     if (typeof value !== 'string') return '';

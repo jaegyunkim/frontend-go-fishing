@@ -1,0 +1,64 @@
+// 가입 없이 체험(try.html): 첫 화면 이동, 비밀키 없음, 체험 API 만 사용, 잠금 규칙(브리핑·포인트 1곳, 추천은 1순위만), 브리핑은 '해와 달'까지.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+
+test('로그인 토큰이 없으면 index.html 은 체험 화면으로, ?login=1 이면 로그인 화면', () => {
+  const app = read('app.js');
+  assert.match(app, /has\('login'\) \? showLogin\(\) : location\.replace\('try\.html'\)/);
+  assert.match(read('index.html'), /<a class="try-link" href="try\.html">/);
+});
+
+test('체험 화면: 단계 순서(출발지 → 물어보기 → 브리핑), 로그인·베타 신청 링크, telemetry 순서', () => {
+  const h = read('try.html');
+  const a = h.indexOf('stepOriginTitle'), b = h.indexOf('stepAskTitle'), c = h.indexOf('stepBriefTitle');
+  assert.ok(a > 0 && a < b && b < c);
+  assert.match(h, /href="index\.html\?login=1"/);
+  assert.match(h, /href="register\.html"/);
+  assert.ok(h.indexOf('config.js') < h.indexOf('telemetry.js') && h.indexOf('telemetry.js') < h.indexOf('try.js'));
+});
+
+test('체험 스크립트: 로그인 API·AI 를 쓰지 않고 체험 API 만(noAuth)', () => {
+  const js = read('try.js');
+  const paths = [...js.matchAll(/api\(`?'?(\/v1\/[\w/-]+)/g)].map(m => m[1]);
+  assert.ok(paths.length >= 2);
+  assert.ok(paths.every(p => p.startsWith('/v1/demo/')), paths.join(','));
+  assert.equal((js.match(/api\(/g) || []).length, (js.match(/noAuth: true/g) || []).length);
+  assert.doesNotMatch(js, /\/v1\/chat|\/v1\/web-outlook|\/v1\/tts|\/v1\/map\/static|\/v1\/suggest/);
+  assert.doesNotMatch(js, /mr_(openai|anthropic|gemini|universal)_|sk-[A-Za-z0-9]/);
+});
+
+test('잠금 규칙: 본 브리핑과 다른 포인트 · 브리핑 전 추천 2·3순위는 베타 안내', async () => {
+  const js = read('try.js');
+  const src = js.slice(js.indexOf('const POINT_LOCK'), js.indexOf('// ---------- 남은 질문 수'));
+  let saved = null;
+  const kstDay = () => '2026-12-01', briefedToday = () => saved;
+  const openBeta = () => {};
+  // eslint-disable-next-line no-new-func
+  const lockReason = new Function('kstDay', 'briefedToday', 'openBeta', src + '; return lockReason;')(kstDay, briefedToday, openBeta);
+  assert.equal(lockReason('A', 'A', 1), null, '1순위는 열림');
+  assert.match(lockReason('B', 'B', 2), /1순위/);
+  assert.equal(lockReason('B', 'B'), null, '대표 포인트 목록은 아무거나 1곳');
+  saved = { day: '2026-12-01', pointId: 'A' };
+  assert.equal(lockReason('A', 'A', 1), null, '본 포인트는 다시 볼 수 있음');
+  assert.match(lockReason('C', 'C'), /1곳/);
+  assert.match(lockReason('B', 'B', 2), /1곳/);
+});
+
+test('브리핑은 바다·물때·해와 달까지, 잠긴 섹션은 제목만 + 안전 안내는 항상', async () => {
+  globalThis.document = { querySelector: () => null, querySelectorAll: () => [] };
+  const js = read('try.js');
+  const start = js.indexOf('function tideChart'), end = js.indexOf('function renderBriefing');
+  const deps = `const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const GATE = {}; const badge = g => g ? '<span class="badge">' + g + '</span>' : ''; const LOCK_TAG = '<span class="lock-tag">베타 계정</span>'; const SAFETY_NOTE = '<div class="safety-note">122 119</div>';`;
+  const briefingHtml = new Function(deps + js.slice(start, end).replace('export function briefingHtml', 'function briefingHtml') + '; return briefingHtml;')();
+  const hourly = Array.from({ length: 24 }, (_, i) => ({ time: `${String(i).padStart(2, '0')}:00`, predictedCm: 50 + i, observedCm: null }));
+  const html = briefingHtml({ date: '2026-12-01', dateLabel: '12.1(화)', point: { name: '대변항 일대', region: '부산', district: '기장군' }, safety: { gate: 'PASS', reasons: [], note: '' },
+    sea: { tier: { badge: '상세' }, sun: { sunrise: '07:13', sunset: '17:11', moonrise: null, moonset: '12:39', method: '한국천문연구원 공식값' }, tide: { station: '부산', events: [{ type: '만조', time: '01:36', levelCm: 89 }] }, tideLevel: { stationName: '부산', hourly } },
+    locked: [{ key: 'route', title: '가는 길' }, { key: 'emergency', title: '가장 가까운 응급실' }], sources: [], disclaimer: '해상사고 122' });
+  assert.match(html, /해와 달/); assert.match(html, /월몰/); assert.match(html, /tide-chart/);
+  assert.match(html, /가는 길 <span class="lock-tag">/); assert.match(html, /가장 가까운 응급실/);
+  assert.doesNotMatch(html, /네이버지도 길찾기|통행료 ?[0-9]/);
+  assert.match(html, /safety-note/); assert.match(html, /register\.html/);
+});

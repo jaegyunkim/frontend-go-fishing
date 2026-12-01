@@ -5,7 +5,7 @@ import { readFileSync, existsSync } from 'node:fs';
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const len = s => [...s].length;
 export const meta = (h, re) => (h.match(re) || [])[1];
-export const PUBLIC = ['index.html', 'register.html', 'about.html'].filter(f => existsSync(new URL('../' + f, import.meta.url)));
+export const PUBLIC = ['index.html', 'try.html', 'register.html', 'about.html'].filter(f => existsSync(new URL('../' + f, import.meta.url)));
 export const SERVICE = '어디물어 — 바다낚시 출조 AI 에이전트(베타)';
 
 test('공개 페이지마다 고유한 title(40자 이내)·description(80자 이내)', () => {

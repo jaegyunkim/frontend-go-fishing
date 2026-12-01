@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <!-- 방문 분석: Google Analytics 4 + 네이버 애널리틱스 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-EB83W2E053"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-EB83W2E053');</script>
+  <script src="https://wcs.pstatic.net/wcslog.js"></script>
+  <script>if(!window.wcs_add)window.wcs_add={};wcs_add["wa"]="25708e2cd6190c0";if(window.wcs){wcs_do();}</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ddf4fb">
+  <meta name="description" content="가입 없이 1분 체험. 출발지를 고르고 물어보면 바다낚시지수·파고·물때·해와 달을 공공데이터로 알려 드려요.">
+  <link rel="canonical" href="https://jaegyunkim.github.io/frontend-go-fishing/try.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="어디물어">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="어디물어 — 가입 없이 바다낚시 출조 체험">
+  <meta property="og:description" content="가입 없이 1분 체험. 출발지를 고르고 물어보면 바다낚시지수·파고·물때·해와 달을 공공데이터로 알려 드려요.">
+  <meta property="og:url" content="https://jaegyunkim.github.io/frontend-go-fishing/try.html">
+  <meta property="og:image" content="https://jaegyunkim.github.io/frontend-go-fishing/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="어디물어 앱 아이콘과 소개 문구">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="어디물어 — 가입 없이 바다낚시 출조 체험">
+  <meta name="twitter:description" content="가입 없이 1분 체험. 출발지를 고르고 물어보면 바다낚시지수·파고·물때·해와 달을 공공데이터로 알려 드려요.">
+  <meta name="twitter:image" content="https://jaegyunkim.github.io/frontend-go-fishing/assets/og-image.png">
+  <title>어디물어 — 가입 없이 바다낚시 출조 체험</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="stylesheet" href="style.css?v=1.33.0">
+  <link rel="stylesheet" href="try.css?v=1.33.0">
+</head>
+<body>
+  <div class="app try">
+    <header class="top">
+      <a class="brand" href="try.html" aria-label="어디물어 체험 처음으로"><img src="assets/icon.svg" alt="" width="34" height="34"><div><div class="app-name">어디물어</div><p>바다낚시 출조 AI</p></div></a>
+      <div class="top-right"><a class="try-login" href="index.html?login=1">로그인</a></div>
+    </header>
+
+    <main class="try-main">
+      <section class="try-hero" aria-label="소개">
+        <p class="eyebrow">가입 없이 1분 체험</p>
+        <h1>오늘은 <em>어디서 물까요?</em></h1>
+        <p class="lead">출발지를 고르고 물어보면 바다낚시지수·파고·바람·물때·해와 달을 공공데이터로 알려 드려요. 체험은 출발지 1곳, 포인트 브리핑 1곳까지예요.</p>
+      </section>
+
+      <section class="step" aria-labelledby="stepOriginTitle">
+        <h2 id="stepOriginTitle"><span class="step-no">1</span>출발지 설정</h2>
+        <p id="originNow" class="origin-now" aria-live="polite">아직 고르지 않았어요</p>
+        <div class="origin-btns">
+          <button type="button" id="btnGps" class="ghost">📍 현재 위치로</button>
+          <button type="button" id="btnAddr" class="ghost">🔎 주소로 찾기</button>
+        </div>
+        <button type="button" id="btnMoreOrigin" class="try-add">＋ 출발지 한 곳 더 추가 <span class="lock-tag">베타 계정</span></button>
+        <p class="pick-hint">정확한 주소는 저장하지 않고 시·군·구·동 이름까지만 써요.</p>
+      </section>
+
+      <section class="step" aria-labelledby="stepAskTitle">
+        <h2 id="stepAskTitle"><span class="step-no">2</span>물어보기</h2>
+        <div id="chat" class="chat try-chat" aria-live="polite"><p class="try-wait">출발지를 먼저 골라 주세요. 그다음 "오늘 추천해줘"처럼 물어보면 돼요.</p></div>
+        <form id="composer" class="composer try-composer" autocomplete="off">
+          <span class="composer-field"><input id="msg" name="msg" placeholder="예) 내일 가까운 바다 추천해줘" aria-label="질문" maxlength="300" disabled></span>
+          <button type="submit" aria-label="보내기" disabled><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+        </form>
+        <p id="tryLeft" class="try-left" aria-live="polite"></p>
+      </section>
+
+      <section id="briefStep" class="step" aria-labelledby="stepBriefTitle" hidden>
+        <h2 id="stepBriefTitle"><span class="step-no">3</span>포인트 브리핑</h2>
+        <div id="brief" class="brief"></div>
+      </section>
+
+      <section class="try-foot">
+        <p>공식 발표·관측과 공개 자료를 정리한 참고 정보예요. 조과·안전·출입을 보장하지 않아요. 체험에서는 AI를 쓰지 않고 공공데이터로만 답해요.</p>
+        <p><a href="about.html">어디물어 소개</a> · <a href="register.html">베타 테스트 신청</a> · <a href="index.html?login=1">이미 계정이 있어요 · 로그인</a></p>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="addrDialog" class="sheet" aria-labelledby="addrTitle">
+    <div class="sheet-head"><h3 id="addrTitle">출발지 주소 찾기</h3><button type="button" id="addrClose" class="ghost small">닫기</button></div>
+    <p class="sheet-note">동네나 도로명으로 찾아 주세요. 정확한 주소는 저장하지 않고 시·군·구·동 이름까지만 써요.</p>
+    <div id="postcodeBox" class="postcode-box"></div>
+    <p id="addrMsg" class="sheet-msg" role="alert"></p>
+  </dialog>
+
+  <dialog id="betaDialog" class="sheet" aria-labelledby="betaTitle">
+    <div class="sheet-head"><h3 id="betaTitle">베타 계정이 필요해요</h3><button type="button" id="betaClose" class="ghost small">닫기</button></div>
+    <p id="betaReason" class="beta-reason"></p>
+    <ul class="beta-list">
+      <li>추천 TOP3 포인트 브리핑을 모두, 여러 번 볼 수 있어요</li>
+      <li>부이 실측·선박운항지수·예보 통보문까지 바다 상황을 자세히 봐요</li>
+      <li>가는 길(경로·통행료·유류비), 주변 낚시점·편의점·주차·응급실까지 한 번에</li>
+      <li>출발지를 5곳까지 저장하고, 대화로 더 자유롭게 물어볼 수 있어요</li>
+    </ul>
+    <a class="try-cta" href="register.html">베타 테스트 신청하기</a>
+    <a class="try-login-link" href="index.html?login=1">이미 계정이 있어요 · 로그인</a>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="config.js?v=1.33.0"></script><script src="telemetry.js?v=1.33.0"></script>
+  <script src="try.js?v=1.33.0" type="module"></script><script src="visit.js?v=1.33.0" type="module"></script>
+</body>
+</html>
