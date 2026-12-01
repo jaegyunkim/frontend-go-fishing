@@ -303,6 +303,19 @@ const views = {
     ${sortNewest(opinions, o => o.createdAt).map(o => `<tr><td>${dt(o.createdAt)}</td><td>${esc(o.loginId ?? '')}</td><td>${o.rating ? '★'.repeat(o.rating) + '☆'.repeat(5 - o.rating) : '<span class="sub">-</span>'}</td><td style="white-space:pre-wrap">${esc(o.text)}</td></tr>`).join('')}</table></div>` : '<div class="card"><p class="sub">아직 받은 의견이 없어요.</p></div>'}`;
     bindBack();
   },
+  // 체험 화면 「주소로 찾기」에서 고른 주소(보관 기간 없음). 구분값은 접속 IP 의 해시(체험·xxxxxxxx), IP 원문은 없음
+  async trialAddresses() {
+    const { addresses } = await api('/v1/admin/trial-addresses?limit=1000');
+    const list = sortNewest(addresses, a => a.createdAt);
+    const visitors = new Set(list.map(a => a.visitor)).size;
+    const area = a => String(a.coarse ?? '').split(' ').slice(0, 2).join(' ') || '알 수 없음'; // 시·도 + 시·군·구
+    const top = [...list.reduce((m, a) => m.set(area(a), (m.get(area(a)) ?? 0) + 1), new Map())].sort((x, y) => y[1] - x[1]).slice(0, 5);
+    view.innerHTML = `<div class="tool"><h2>체험 주소(최근 1000)</h2></div>
+    <p class="sub">가입 없이 체험 화면에서 「주소로 찾기」로 고른 주소예요. 구분값은 접속 IP 를 해시한 값이라 같은 사람(같은 IP)이면 같은 값이고, IP 원문은 저장하지 않아요.</p>
+    <div class="card"><p class="sub">${n(list.length)}건 · 구분값 ${n(visitors)}개${top.length ? ` · 많이 찾은 지역 ${top.map(([k, v]) => `${esc(k)} ${n(v)}`).join(' · ')}` : ''}</p></div>
+    ${list.length ? `<div class="scroll"><table class="tbl"><tr><th>시각</th><th>구분값</th><th>조회 출발지</th><th>도로명·지번</th><th>우편번호·건물명</th><th>검색어</th></tr>
+    ${list.map(a => `<tr><td>${dt(a.createdAt)}</td><td>${esc(a.visitor)}</td><td>${esc(a.coarse)}</td><td>${esc(a.roadAddress ?? '-')}${a.jibunAddress ? `<br><span class="sub">${esc(a.jibunAddress)}</span>` : ''}</td><td>${esc(a.zonecode ?? '-')}${a.buildingName ? ` · ${esc(a.buildingName)}` : ''}</td><td>${esc(a.query ?? '-')}</td></tr>`).join('')}</table></div>` : '<div class="card"><p class="sub">아직 저장된 체험 주소가 없어요.</p></div>'}`;
+  },
   async actions() {
     const { actions } = await api('/v1/admin/actions');
     view.innerHTML = `<div class="tool"><h2>관리자 작업 기록</h2></div><div class="scroll"><table class="tbl"><tr><th>시각</th><th>관리자</th><th>작업</th><th>대상</th><th>내용</th></tr>
