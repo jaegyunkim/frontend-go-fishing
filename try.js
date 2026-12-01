@@ -36,7 +36,9 @@ try { if (sessionStorage.getItem('gofishing.auth')) location.replace('index.html
 let SID = store.get('gofishing.demoSession') ?? (crypto.randomUUID?.() ?? String(Date.now()) + Math.random().toString(16).slice(2));
 store.set('gofishing.demoSession', SID);
 const briefedToday = () => { const b = store.get('gofishing.demoBrief'); return b?.day === kstDay() ? b : null; };
-let origin = store.get('gofishing.demoOrigin'); // { label }
+// 출발지는 화면 메모리에만 둔다(브라우저 저장소·캐시에 저장하지 않음). 새로 고치면 다시 주소로 찾기부터. 예전 버전이 저장해 둔 값은 지운다
+let origin = null; // { label }
+try { localStorage.removeItem('gofishing.demoOrigin'); } catch { /* 저장소를 못 쓰면 지울 것도 없음 */ }
 let lastList = { kind: null, ids: [] };
 let sending = false;
 
@@ -72,7 +74,7 @@ function drawLeft(limit) {
 // ---------- ① 출발지(1곳): 현재 위치 또는 주소 ----------
 function setOrigin(label) {
   const changed = origin?.label && origin.label !== label;
-  origin = { label }; store.set('gofishing.demoOrigin', origin);
+  origin = { label };
   $('#originNow').innerHTML = `<b>${esc(label)}</b> <span>에서 출발해요</span>`;
   if (!$('#chat').dataset.started || changed) startChat(changed);
 }
@@ -334,5 +336,4 @@ if (new URLSearchParams(location.search).has('logout')) { history.replaceState(n
 
 // ---------- 시작 ----------
 drawLeft();
-if (origin?.label) { $('#originNow').innerHTML = `<b>${esc(origin.label)}</b> <span>에서 출발해요</span>`; startChat(); }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});

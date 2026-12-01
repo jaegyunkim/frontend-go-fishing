@@ -115,3 +115,11 @@ test('체험: 현재 위치로 버튼은 비활성, 출발지는 주소로 찾�
   assert.match(h, /id="btnAddr"/);
   assert.doesNotMatch(js, /\$\('#btnGps'\)\.disabled = false/);
 });
+
+test('체험: 출발지는 처음에 비어 있고, 주소로 찾은 뒤에만 표시, 브라우저 저장소에 저장하지 않음', () => {
+  const h = read('try.html'), js = read('try.js');
+  assert.match(h, /<p id="originNow"[^>]*>아직 고르지 않았어요<\/p>/);
+  assert.match(js, /let origin = null;/);
+  assert.doesNotMatch(js, /store\.set\('gofishing\.demoOrigin'|localStorage\.setItem\('gofishing\.demoOrigin'|sessionStorage[^\n]*demoOrigin/);
+  assert.match(js, /localStorage\.removeItem\('gofishing\.demoOrigin'\)/);
+});
