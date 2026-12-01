@@ -10,9 +10,11 @@ test('로그인 토큰이 없으면 index.html 은 체험 화면으로, ?login=1
   assert.match(read('index.html'), /<a class="try-link" href="try\.html">/);
 });
 
-test('체험 화면: 단계 순서(출발지 → 물어보기 → 브리핑), 로그인·베타 신청 링크, telemetry 순서', () => {
+test('체험 화면: 단계 순서(출발지 → 추천 결과 → 브리핑), 대화창·질문 입력 없음, 로그인·베타 신청 링크, telemetry 순서', () => {
   const h = read('try.html');
-  const a = h.indexOf('stepOriginTitle'), b = h.indexOf('stepAskTitle'), c = h.indexOf('stepBriefTitle');
+  const a = h.indexOf('stepOriginTitle'), b = h.indexOf('stepResultTitle'), c = h.indexOf('stepBriefTitle');
+  assert.doesNotMatch(h, /id="chat"|id="composer"|id="msg"/);
+  assert.match(h, /id="btnAddr"/); assert.match(h, /id="btnGps"/);
   assert.ok(a > 0 && a < b && b < c);
   assert.match(h, /href="index\.html\?login=1"/);
   assert.match(h, /href="register\.html"/);
@@ -29,9 +31,16 @@ test('체험 스크립트: 로그인 API·AI 를 쓰지 않고 체험 API 만(no
   assert.doesNotMatch(js, /mr_(openai|anthropic|gemini|universal)_|sk-[A-Za-z0-9]/);
 });
 
+test('출발지를 정하면 바로 오늘 추천을 조회(질문 입력 없이)', () => {
+  const js = read('try.js');
+  assert.match(js, /function setOrigin[\s\S]{0,200}lookup\(\)/);
+  assert.match(js, /ask\('오늘 추천해줘'\)/);
+  assert.doesNotMatch(js, /composer|#msg|bubble\(/);
+});
+
 test('잠금 규칙: 본 브리핑과 다른 포인트 · 브리핑 전 추천 2·3순위는 베타 안내', async () => {
   const js = read('try.js');
-  const src = js.slice(js.indexOf('const POINT_LOCK'), js.indexOf('// ---------- 남은 질문 수'));
+  const src = js.slice(js.indexOf('const POINT_LOCK'), js.indexOf('// ---------- 남은 조회 수'));
   let saved = null;
   const kstDay = () => '2026-12-01', briefedToday = () => saved;
   const openBeta = () => {};
@@ -39,7 +48,6 @@ test('잠금 규칙: 본 브리핑과 다른 포인트 · 브리핑 전 추천 2
   const lockReason = new Function('kstDay', 'briefedToday', 'openBeta', src + '; return lockReason;')(kstDay, briefedToday, openBeta);
   assert.equal(lockReason('A', 'A', 1), null, '1순위는 열림');
   assert.match(lockReason('B', 'B', 2), /1순위/);
-  assert.equal(lockReason('B', 'B'), null, '대표 포인트 목록은 아무거나 1곳');
   saved = { day: '2026-12-01', pointId: 'A' };
   assert.equal(lockReason('A', 'A', 1), null, '본 포인트는 다시 볼 수 있음');
   assert.match(lockReason('C', 'C'), /1곳/);

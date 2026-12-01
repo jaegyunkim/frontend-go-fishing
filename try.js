@@ -1,5 +1,5 @@
-// 어디물어 가입 없이 체험(첫 화면): ① 출발지 1곳 → ② 물어보기(대화) → ③ 포인트 1곳 브리핑('해와 달'까지).
-// 서버(POST /v1/demo/chat)는 AI(MonoGPT·Jev)를 부르지 않고 규칙으로만 답하며, 브리핑은 바다·물때·해와 달까지만 보낸다.
+// 어디물어 가입 없이 체험(첫 화면): ① 출발지 1곳(주소 입력 또는 현재 위치) → ② 바로 오늘 추천 TOP3 조회 → ③ 1순위 포인트 브리핑('해와 달'까지).
+// 대화창·질문 버튼은 두지 않는다. 서버(POST /v1/demo/chat)는 AI(MonoGPT·Jev)를 부르지 않고 규칙으로만 답하며, 브리핑은 바다·물때·해와 달까지만 보낸다.
 // 그 뒤 섹션(부이·포인트 정보·지도·가는 길·주변·응급실·안전 체크)은 제목만 보여 주고 베타 신청으로 안내한다(서버가 자료를 만들지 않음).
 // 두 번째 브리핑·두 번째 포인트·두 번째 출발지는 베타 안내 창을 연다. 로그인 토큰은 쓰지 않는다.
 import { api } from './auth.js?v=1.33.0';
@@ -12,7 +12,6 @@ const GATE = { PASS: '안전 양호', PASS_WITH_CAUTION: '조건부 주의', REV
 const badge = g => g ? `<span class="badge b-${esc(g)}">${esc(GATE[g] ?? g)}</span>` : '';
 const tapCta = (text, ico = '💬') => `<span class="tap-cta"><span aria-hidden="true">${ico}</span>${text}<b aria-hidden="true">›</b></span>`;
 const tapHint = text => `<div class="tap-hint">👇 ${text}</div>`;
-const actBtn = (label, ico = '💬', go = '›') => `<span class="act-ico" aria-hidden="true">${ico}</span><span class="act-label">${esc(label)}</span><span class="act-go" aria-hidden="true">${go}</span>`;
 const LOCK_TAG = '<span class="lock-tag">베타 계정</span>';
 const kstDay = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
 const store = {
@@ -32,12 +31,11 @@ function toast(msg, ms = 3500) { const t = $('#toast'); t.textContent = msg; t.h
 try { if (sessionStorage.getItem('gofishing.auth')) location.replace('index.html'); } catch { /* 저장소를 못 읽으면 체험 그대로 */ }
 
 // ---------- 체험 상태 ----------
-// 세션 id(서버가 'demo-' 를 붙여 로그인 대화와 분리) · 오늘 본 브리핑 1곳 · 마지막 목록(번호 → 포인트)
+// 세션 id(서버가 'demo-' 를 붙여 로그인 대화와 분리) · 오늘 본 브리핑 1곳
 let SID = store.get('gofishing.demoSession') ?? (crypto.randomUUID?.() ?? String(Date.now()) + Math.random().toString(16).slice(2));
 store.set('gofishing.demoSession', SID);
 const briefedToday = () => { const b = store.get('gofishing.demoBrief'); return b?.day === kstDay() ? b : null; };
 let origin = store.get('gofishing.demoOrigin'); // { label }
-let lastList = { kind: null, ids: [] };
 let sending = false;
 
 // ---------- 베타 안내 ----------
@@ -47,7 +45,7 @@ $('#btnMoreOrigin').onclick = () => openBeta('체험에서는 출발지를 1곳�
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', e => { if (e.target === d) d.close(); });
 const POINT_LOCK = name => `체험에서는 포인트 브리핑을 1곳만 볼 수 있어요.${name ? ` ${name}` : ' 다른 포인트'} 브리핑부터는 베타 계정으로 볼 수 있어요.`;
 const RANK_LOCK = '체험에서는 추천 1순위 브리핑만 볼 수 있어요. 2·3순위 포인트 브리핑은 베타 계정으로 볼 수 있어요.';
-/** 이 포인트를 체험에서 열 수 있는지: 이미 본 브리핑과 같은 포인트만, 아직 안 봤으면 추천은 1순위만(대표 포인트 목록은 아무거나 1곳) */
+/** 이 포인트를 체험에서 열 수 있는지: 이미 본 브리핑과 같은 포인트만, 아직 안 봤으면 추천 1순위만 */
 function lockReason(pointId, name, rank = null) {
   const b = briefedToday();
   if (b) return b.pointId === pointId ? null : POINT_LOCK(name);
@@ -55,26 +53,18 @@ function lockReason(pointId, name, rank = null) {
   return null;
 }
 
-// ---------- 남은 질문 수(서버가 판정, 화면은 보여 주기만) ----------
+// ---------- 남은 조회 수(서버가 판정, 화면은 보여 주기만) ----------
 function drawLeft(limit) {
   if (limit) store.set('gofishing.demoLeft', { day: kstDay(), ...limit });
   const v = store.get('gofishing.demoLeft');
-  $('#tryLeft').innerHTML = v?.day === kstDay() ? (v.left > 0 ? `오늘 체험 질문 <b>${v.max}번 중 ${v.left}번</b> 남았어요` : `오늘 체험 질문 ${v.max}번을 모두 썼어요 · 내일 다시 할 수 있어요`) : '체험은 AI 없이 공공데이터로만 답해요';
+  $('#tryLeft').innerHTML = v?.day === kstDay() ? (v.left > 0 ? `오늘 체험 조회 <b>${v.max}번 중 ${v.left}번</b> 남았어요` : `오늘 체험 조회 ${v.max}번을 모두 썼어요 · 내일 다시 할 수 있어요`) : '체험은 AI 없이 공공데이터로만 조회해요';
 }
 
-// ---------- ① 출발지(1곳): 현재 위치 또는 주소 ----------
+// ---------- ① 출발지(1곳): 주소 입력 또는 현재 위치 → 바로 조회 ----------
+function showOrigin() { $('#originNow').innerHTML = origin ? `<b>${esc(origin.label)}</b> <span>에서 출발해요</span>` : '아직 고르지 않았어요'; }
 function setOrigin(label) {
-  const changed = origin?.label && origin.label !== label;
   origin = { label }; store.set('gofishing.demoOrigin', origin);
-  $('#originNow').innerHTML = `<b>${esc(label)}</b> <span>에서 출발해요</span>`;
-  $('#msg').disabled = false; $('#composer button').disabled = false;
-  if (!$('#chat').dataset.started || changed) startChat(changed);
-}
-function startChat(changed = false) {
-  const chat = $('#chat'); if (!chat.dataset.started) chat.innerHTML = '';
-  chat.dataset.started = '1';
-  bubble('bot', md(changed ? `출발지를 **${origin.label}**(으)로 바꿨어요. 체험에서는 출발지 1곳만 쓸 수 있어서 이전 출발지 대신 이곳을 기준으로 볼게요.` : `**${origin.label}** 기준으로 볼게요. 무엇이 궁금하세요? 아래 버튼을 누르거나 직접 물어보세요.`));
-  renderMessage({ type: 'actions', buttons: [{ label: '오늘 가까운 바다 추천해줘', message: '오늘 추천해줘' }, { label: '내일 추천해줘', message: '내일 추천해줘' }, { label: '대표 포인트 알려줘', message: '대표 포인트 알려줘' }, { label: '이번주 토요일 바다 날씨', message: '이번주 토요일 바다 날씨 알려줘' }] });
+  showOrigin(); lookup();
 }
 let locating = false;
 $('#btnGps').onclick = () => {
@@ -88,7 +78,7 @@ $('#btnGps').onclick = () => {
       done(); if (r.label) setOrigin(r.label); else { $('#originNow').textContent = '주소를 찾지 못했어요. 주소로 찾아 주세요'; }
     } catch (e) { done(); $('#originNow').textContent = e?.status === 400 ? '국내 위치만 안내할 수 있어요. 주소로 찾아 주세요' : '위치 이름을 찾지 못했어요. 주소로 찾아 주세요'; }
   }, e => {
-    done(); $('#originNow').innerHTML = origin ? `<b>${esc(origin.label)}</b> <span>에서 출발해요</span>` : '아직 고르지 않았어요';
+    done(); showOrigin();
     toast(e?.code === 1 ? '위치 사용이 허용되지 않았어요. 브라우저 설정에서 허용하거나 주소로 찾아 주세요' : '현재 위치를 찾지 못했어요. 주소로 찾아 주세요', 5000);
   }, { timeout: 10000, maximumAge: 600000 });
 };
@@ -110,129 +100,75 @@ $('#btnAddr').onclick = async () => {
   new window.daum.Postcode({ width: '100%', height: '100%', oncomplete: d => { dlg.close(); setOrigin(coarseAddress(d)); } }).embed(box, { autoClose: false });
 };
 
-// ---------- ② 물어보기 ----------
-const chat = $('#chat');
-const scroll = () => { chat.scrollTop = chat.scrollHeight; };
-function bubble(role, html) { const d = document.createElement('div'); d.className = 'msg ' + role; d.innerHTML = html; chat.appendChild(d); scroll(); return d; }
-function node(html, cls = 'card') { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; chat.appendChild(d); scroll(); return d; }
-
-async function send(text, extra = {}) {
-  text = String(text || '').trim(); if (!text) return;
-  if (!origin) { toast('출발지를 먼저 골라 주세요'); $('#btnAddr').focus(); return; }
-  if (sending) { toast('앞 질문의 답을 준비하고 있어요. 잠시만 기다려 주세요.'); return; }
+// ---------- ② 조회 결과: 출발지 기준 오늘 추천 TOP3(대화창·질문 버튼 없음) ----------
+const result = $('#result');
+/** 체험 API 호출(대화 문장은 화면에 보이지 않는 내부 요청). 메시지 배열을 돌려준다 */
+async function ask(message, extra = {}) {
+  if (sending) { toast('조회하고 있어요. 잠시만 기다려 주세요.'); return null; }
   const left = store.get('gofishing.demoLeft');
-  if (left?.day === kstDay() && left.left <= 0) { openBeta(`체험 질문은 하루 ${left.max}번까지예요. 베타 계정이 있으면 더 많이 물어보고 포인트를 여러 곳 비교할 수 있어요.`); return; }
-  sending = true; const btn = $('#composer button'); btn.disabled = true;
-  bubble('user', esc(text));
-  const t = document.createElement('div'); t.className = 'typing'; t.textContent = '공공데이터를 조회하고 있어요…'; chat.appendChild(t); scroll();
+  if (left?.day === kstDay() && left.left <= 0) { openBeta(`체험 조회는 하루 ${left.max}번까지예요. 베타 계정이 있으면 더 많이 조회하고 포인트를 여러 곳 비교할 수 있어요.`); return null; }
+  sending = true;
   try {
-    const r = await api('/v1/demo/chat', { method: 'POST', noAuth: true, timeoutMs: 60000, body: JSON.stringify({ sessionId: SID, message: text, originLabel: origin.label, ...extra }) });
-    t.remove();
+    const r = await api('/v1/demo/chat', { method: 'POST', noAuth: true, timeoutMs: 60000, body: JSON.stringify({ sessionId: SID, message, originLabel: origin.label, ...extra }) });
     if (r.sessionId) { SID = r.sessionId.replace(/^demo-/, ''); store.set('gofishing.demoSession', SID); }
     drawLeft(r.limit);
-    r.messages.forEach(renderMessage);
+    return r.messages ?? [];
   } catch (e) {
-    t.remove();
-    if (e.code === 'DEMO_LIMIT') { drawLeft({ max: store.get('gofishing.demoLeft')?.max ?? 20, left: 0 }); bubble('bot', md(e.message)); openBeta(e.message); }
-    else bubble('bot', md(e.friendly || e.status === 429 || e.status === 400 ? e.message : `서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.`));
-  } finally { sending = false; btn.disabled = !origin; }
+    if (e.code === 'DEMO_LIMIT') { drawLeft({ max: store.get('gofishing.demoLeft')?.max ?? 20, left: 0 }); openBeta(e.message); }
+    throw e;
+  } finally { sending = false; }
 }
-$('#composer').addEventListener('submit', e => { e.preventDefault(); const v = $('#msg').value; $('#msg').value = ''; send(v); });
-
-/** 번호로 고르는 버튼(“2번 안내해줘”)을 마지막 목록의 포인트로 바꿔 잠금 여부를 판단 */
-function actionLock(b) {
-  const n = /^(\d)번 안내해줘$/.exec(b.message)?.[1];
-  const id = b.pointId ?? (n ? lastList.ids[Number(n) - 1] : null);
-  if (!id) return null;
-  return lockReason(id, null, lastList.kind === 'top3' && n ? Number(n) : null);
+const note = (text, cls = '') => `<p class="try-note${cls ? ' ' + cls : ''}">${md(text)}</p>`;
+async function lookup() {
+  if (!origin) return;
+  $('#resultStep').hidden = false;
+  result.innerHTML = '<p class="try-loading">바다낚시지수·파고·바람·특보를 조회하고 있어요…</p>';
+  let msgs;
+  try { msgs = await ask('오늘 추천해줘'); } catch (e) { result.innerHTML = note(e.friendly || e.status === 429 || e.status === 400 ? e.message : '서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.', 'bad'); return; }
+  if (!msgs) { result.innerHTML = ''; return; }
+  const top = msgs.find(m => m.type === 'top3'), block = msgs.find(m => m.type === 'safety_block');
+  // 추천이 있으면 카드만, 없으면(출조 자제·후보 없음) 안내 문장을 함께. 날짜 해석·조건 반영 같은 대화 문장은 쓰지 않는다
+  const texts = top ? [] : msgs.filter(m => m.type === 'text' && !/^출조일은/.test(m.text)).map(m => note(m.text));
+  result.innerHTML = (block ? safetyBlockHtml(block.data) : '') + texts.join('') + (top ? top3Html(top.data) : '');
+  bindTop3();
 }
-function renderMessage(m) {
-  switch (m.type) {
-    case 'text': bubble('bot', md(m.text)); break;
-    case 'horizon_notice': {
-      const h = m.data;
-      const el = node(`<h3>⏳ 예보 신뢰 범위 밖이에요</h3><div class="hz-text">${esc(h.text)}</div><div class="hz-ask">이렇게 다시 물어보세요</div><div class="actions hz-actions"></div>`, 'card horizon');
-      const box = el.querySelector('.hz-actions');
-      for (const x of h.suggestions ?? []) { const b = document.createElement('button'); b.type = 'button'; b.className = 'act'; b.innerHTML = actBtn(x.label); b.onclick = () => send(x.message); box.appendChild(b); }
-      break;
-    }
-    case 'actions': {
-      chat.querySelectorAll('.actions.fresh').forEach(x => x.classList.remove('fresh'));
-      const d = node('', 'actions fresh'); d.setAttribute('role', 'group'); d.setAttribute('aria-label', '추천 질문');
-      for (const b of m.buttons) {
-        const isOrigin = b.message === '출발지는 ', lock = isOrigin ? null : actionLock(b);
-        const el = document.createElement('button'); el.type = 'button'; el.className = 'act' + (lock ? ' locked' : '');
-        el.innerHTML = isOrigin ? actBtn('출발지 바꾸기', '📍') : actBtn(b.label, lock ? '🔒' : '💬', lock ? '' : '›') + (lock ? LOCK_TAG : '');
-        el.onclick = () => {
-          if (isOrigin) return $('#btnAddr').scrollIntoView({ behavior: 'smooth', block: 'center' });
-          if (lock) return openBeta(lock);
-          d.querySelectorAll('.act').forEach(x => x.classList.toggle('picked', x === el)); d.classList.add('used'); d.classList.remove('fresh');
-          send(b.message, b.pointId ? { pointId: b.pointId, date: b.date } : {});
-        };
-        d.appendChild(el);
-      }
-      break;
-    }
-    case 'points_table': {
-      lastList = { kind: 'table', ids: m.rows.map(r => r.id) };
-      const rows = m.rows.map(r => { const lock = lockReason(r.id, r.name);
-        return `<div class="prow${lock ? ' locked' : ''}" data-id="${esc(r.id)}" data-name="${esc(r.name)}" data-msg="${r.no}번 안내해줘"><div class="t"><span>${r.no}. ${esc(r.name)}</span><span class="sub">${esc(r.district)}</span></div>
-        <div class="d">${esc(r.species)}</div><div class="c">${esc(r.cautions)}</div>${lock ? tapCta('베타 계정으로 보기', '🔒') : tapCta('이 포인트 브리핑 보기')}</div>`; }).join('');
-      const el = node(`<h3>${esc(m.region)} 대표 포인트</h3>${tapHint(briefedToday() ? '체험에서 본 포인트 외에는 베타 계정으로 볼 수 있어요' : '체험에서는 포인트 1곳의 브리핑을 볼 수 있어요')}<div class="ptable">${rows}</div>`);
-      el.querySelectorAll('.prow').forEach(p => p.onclick = () => { const lock = lockReason(p.dataset.id, p.dataset.name); return lock ? openBeta(lock) : send(p.dataset.msg, { pointId: p.dataset.id }); });
-      tappable(el, '.prow', p => `${p.dataset.name} 브리핑 보기`);
-      break;
-    }
-    case 'sea_summary': {
-      const s = m.data; const tide = s.tide?.events?.map(e => `${e.type} ${e.time}`).join(' · ');
-      node(`<h3>바다 상태 ${badge(s.gate)}</h3><div class="reason" style="white-space:pre-wrap">${md(s.text)}</div>
-        ${s.grades?.length ? `<div class="grades">${s.grades.map(g => `<span class="grade">${esc(g.place)} <b>${esc(g.best)}</b> (${esc(g.species)}·${esc(g.period)})</span>`).join('')}</div>` : ''}
-        <div class="sub" style="margin-top:6px">${tide ? `조석(${esc(s.tide.station)}): ${esc(tide)} · ` : ''}${s.sun?.sunrise ? `일출 ${esc(s.sun.sunrise)} · 일몰 ${esc(s.sun.sunset)}` : ''}</div>
-        <div class="sub">${esc(s.tier?.badge ?? '')} · 기준 지점: ${esc(s.representative ?? '')}</div>`);
-      break;
-    }
-    case 'top3': {
-      lastList = { kind: 'top3', ids: m.data.items.map(i => i.point.id) };
-      const items = m.data.items.map(i => { const lock = lockReason(i.point.id, i.point.name, i.rank);
-        return `<div class="item${lock ? ' locked' : ''}" data-id="${esc(i.point.id)}" data-name="${esc(i.point.name)}" data-rank="${i.rank}" data-msg="${i.rank}번 안내해줘">
-        <div><span class="rank">${i.rank}</span><b>${esc(i.point.name)}</b> ${badge(i.safety.gate)}</div>
-        <div class="sub">${esc(i.point.district)} · ${esc(i.point.type)}</div>
-        ${i.score.total != null ? `<div class="bar"><i style="width:${Math.min(100, i.score.total)}%"></i></div><div class="sub">추천점수 <b>${i.score.total}점</b></div>` : ''}
-        <div class="reason">${esc(i.score.reason)}</div>
-        ${i.safety.reasons.length ? `<ul class="warn-list">${i.safety.reasons.map(r => `<li>${esc(r.text)}</li>`).join('')}</ul>` : ''}${lock ? tapCta('베타 계정으로 보기', '🔒') : tapCta('브리핑 보기')}</div>`; }).join('');
-      const blocked = m.data.blocked?.length ? `<details class="blocked"><summary>🚫 안전 기준으로 제외된 지점 ${m.data.blocked.length}곳</summary><ul class="blk-list">${m.data.blocked.map(b => `<li><span>${esc(b.name)}</span><b>${esc(b.reason ?? '')}</b></li>`).join('')}</ul></details>` : '';
-      const el = node(`<h3>${esc(m.data.date)} 추천 TOP ${m.data.items.length}</h3><div class="sub">${esc(m.data.tier?.badge ?? '')} · 체험에서는 이동시간 없이 바다 상태·공식 지수로 정렬해요</div><div class="top3">${items}</div>${blocked}${SAFETY_NOTE}`);
-      el.querySelectorAll('.item').forEach(p => p.onclick = () => { const lock = lockReason(p.dataset.id, p.dataset.name, Number(p.dataset.rank)); return lock ? openBeta(lock) : send(p.dataset.msg, { pointId: p.dataset.id }); });
-      tappable(el, '.top3 .item', p => `${p.dataset.name} 브리핑 보기`);
-      break;
-    }
-    case 'safety_block':
-      node(`<h3>🚨 출조 자제 권고 ${m.data.point ? '· ' + esc(m.data.point) : ''}</h3><div class="sub">${esc(m.data.date)}</div><ul class="list">${m.data.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>${SAFETY_NOTE}`, 'card block');
-      break;
-    case 'beta_lock':
-      bubble('bot', md(`🔒 ${m.data.text}`));
-      openBeta(m.data.text);
-      break;
-    case 'briefing': {
-      const b = m.data;
-      store.set('gofishing.demoBrief', { day: kstDay(), pointId: b.point.id, name: b.point.name });
-      renderBriefing(b);
-      const el = node(`<h3>${esc(b.point.name)} ${badge(b.safety.gate)}</h3><div class="sub">${esc(b.dateLabel)} · ${esc(b.sea.index ? `지수 ${b.sea.index.grade}(${b.sea.index.name})` : '지수 미제공')}</div>
-        <div class="actions" style="margin-top:10px"><button type="button" class="act act-primary">${actBtn('브리핑 보기', '🧭')}</button></div>`);
-      el.querySelector('button').onclick = () => $('#briefStep').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      relockLists();
-      setTimeout(() => $('#briefStep').scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
-      break;
-    }
-    default: break; // web_lookup 등 체험에서 쓰지 않는 형식
+function safetyBlockHtml(d) { return `<div class="card block"><h3>🚨 출조 자제 권고 ${d.point ? '· ' + esc(d.point) : ''}</h3><div class="sub">${esc(d.date)}</div><ul class="list">${d.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>${SAFETY_NOTE}</div>`; }
+function top3Html(data) {
+  const items = data.items.map(i => { const lock = lockReason(i.point.id, i.point.name, i.rank);
+    return `<div class="item${lock ? ' locked' : ''}" data-id="${esc(i.point.id)}" data-name="${esc(i.point.name)}" data-rank="${i.rank}">
+    <div><span class="rank">${i.rank}</span><b>${esc(i.point.name)}</b> ${badge(i.safety.gate)}</div>
+    <div class="sub">${esc(i.point.district)} · ${esc(i.point.type)}</div>
+    ${i.score.total != null ? `<div class="bar"><i style="width:${Math.min(100, i.score.total)}%"></i></div><div class="sub">추천점수 <b>${i.score.total}점</b></div>` : ''}
+    <div class="reason">${esc(i.score.reason)}</div>
+    ${i.safety.reasons.length ? `<ul class="warn-list">${i.safety.reasons.map(r => `<li>${esc(r.text)}</li>`).join('')}</ul>` : ''}${lock ? tapCta('베타 계정으로 보기', '🔒') : tapCta('브리핑 보기', '🧭')}</div>`; }).join('');
+  const blocked = data.blocked?.length ? `<details class="blocked"><summary>🚫 안전 기준으로 제외된 지점 ${data.blocked.length}곳</summary><ul class="blk-list">${data.blocked.map(b => `<li><span>${esc(b.name)}</span><b>${esc(b.reason ?? '')}</b></li>`).join('')}</ul></details>` : '';
+  return `<div class="card"><h3>${esc(data.date)} 추천 TOP ${data.items.length}</h3><div class="sub">${esc(data.tier?.badge ?? '')} · 체험에서는 이동시간 없이 바다 상태·공식 지수로 정렬해요</div>${tapHint(briefedToday() ? '체험에서 본 포인트 외에는 베타 계정으로 볼 수 있어요' : '체험에서는 1순위 포인트의 브리핑을 볼 수 있어요')}<div class="top3">${items}</div>${blocked}${SAFETY_NOTE}</div>`;
+}
+function bindTop3() {
+  result.querySelectorAll('.top3 .item').forEach(p => p.onclick = () => { const lock = lockReason(p.dataset.id, p.dataset.name, Number(p.dataset.rank)); return lock ? openBeta(lock) : openBriefing(p); });
+  tappable(result, '.top3 .item', p => `${p.dataset.name} 브리핑 보기`);
+}
+async function openBriefing(el) {
+  el.classList.add('busy'); const cta = el.querySelector('.tap-cta'); if (cta) cta.outerHTML = tapCta('브리핑을 불러오는 중…', '⏳');
+  let msgs;
+  try { msgs = await ask(`${el.dataset.rank}번 안내해줘`, { pointId: el.dataset.id }); }
+  catch (e) { toast(e.friendly || e.status === 429 ? e.message : '브리핑을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'); }
+  el.classList.remove('busy');
+  const lock = msgs?.find(m => m.type === 'beta_lock'), b = msgs?.find(m => m.type === 'briefing')?.data;
+  if (lock) openBeta(lock.data.text);
+  if (b) {
+    store.set('gofishing.demoBrief', { day: kstDay(), pointId: b.point.id, name: b.point.name });
+    renderBriefing(b);
+    setTimeout(() => $('#briefStep').scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
   }
+  relock();
 }
-/** 브리핑을 본 뒤에는 이미 보여 준 목록의 다른 포인트도 잠금 표시로 바꾼다 */
-function relockLists() {
-  chat.querySelectorAll('.prow[data-id], .top3 .item[data-id]').forEach(p => {
-    const lock = lockReason(p.dataset.id, p.dataset.name, p.dataset.rank ? Number(p.dataset.rank) : null);
-    if (!lock || p.classList.contains('locked')) return;
-    p.classList.add('locked'); const c = p.querySelector('.tap-cta'); if (c) c.outerHTML = tapCta('베타 계정으로 보기', '🔒');
+/** 브리핑을 본 뒤에는 목록의 다른 포인트를 잠금 표시로 바꾼다 */
+function relock() {
+  result.querySelectorAll('.top3 .item[data-id]').forEach(p => {
+    const lock = lockReason(p.dataset.id, p.dataset.name, Number(p.dataset.rank));
+    p.classList.toggle('locked', !!lock);
+    const c = p.querySelector('.tap-cta'); if (c) c.outerHTML = lock ? tapCta('베타 계정으로 보기', '🔒') : tapCta('브리핑 보기', '🧭');
   });
 }
 
@@ -302,5 +238,5 @@ function renderBriefing(b) {
 
 // ---------- 시작 ----------
 drawLeft();
-if (origin?.label) { $('#originNow').innerHTML = `<b>${esc(origin.label)}</b> <span>에서 출발해요</span>`; $('#msg').disabled = false; $('#composer button').disabled = false; startChat(); }
+if (origin?.label) { showOrigin(); lookup(); }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
