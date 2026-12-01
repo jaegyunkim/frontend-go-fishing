@@ -84,3 +84,12 @@ dialog.sheet{padding:18px}
 #opinionDialog .op-stars-label,.op-label{font-size:14px;font-weight:700;color:var(--ink)}
 .op-label{display:flex;justify-content:space-between;margin-bottom:6px}.op-label span{font-weight:400;color:var(--sub);font-size:12.5px}
 .op-submit{width:100%;border:0;cursor:pointer}.op-submit:disabled{opacity:.6}
+
+/* ==== 로그인 화면(index.html #loginView)도 체험 화면과 같은 틀: 머리줄·소개·번호 단계·바닥글 ==== */
+.login-page .login-card{width:auto;max-width:none;min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;text-align:left;overflow:visible}
+.login-page .try-hero h1{margin:0 0 4px}
+.login-page .try-hero .sub{margin:0 0 10px;font-size:13px;color:var(--sub)}
+.login-page .login-intro{margin:0;font-size:14.5px;line-height:1.65}
+.login-page .login-notes-wrap{margin:0 0 10px}
+.login-page .signup-cta{margin-top:0}
+.try-foot a.about-link,.try-foot a.about-link:visited{display:inline;min-height:0;margin:0;font-size:inherit;color:var(--accInk);font-weight:700;text-decoration:underline}
