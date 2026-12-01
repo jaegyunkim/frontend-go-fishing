@@ -18,8 +18,8 @@
 .origin-now{margin:0 0 12px;border-left:4px solid var(--acc);padding:4px 0 4px 12px;font-size:15px;color:var(--sub)}
 .origin-now b{color:var(--ink)}
 .origin-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-/* 출발지 버튼(현재 위치로·주소로 찾기): 보내기(위쪽 화살표) 버튼과 같은 청록→파랑 그라데이션·흰 글자·그림자 */
-.origin-btns .ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:8px 12px;border-radius:14px;border:0;background:var(--grad);color:#fff;font-size:15px;font-weight:700;box-shadow:0 4px 14px rgba(37,99,235,.35);cursor:pointer;transition:transform .12s,box-shadow .12s,filter .12s;-webkit-tap-highlight-color:transparent}
+/* 출발지 버튼(현재 위치로·주소로 찾기): 보내기(동그라미 안 위쪽 화살표) 버튼과 같은 색감. 버튼이 가로로 길어 같은 그라데이션이면 청록이 넓게 보이므로 파랑 쪽으로 당겨 맞춘다 */
+.origin-btns .ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:8px 12px;border-radius:14px;border:0;background:linear-gradient(135deg,#06b6d4 0%,#1590dd 28%,#2563eb 72%);color:#fff;font-size:15px;font-weight:700;box-shadow:0 4px 14px rgba(37,99,235,.35);cursor:pointer;transition:transform .12s,box-shadow .12s,filter .12s;-webkit-tap-highlight-color:transparent}
 .origin-btns .ghost:hover{filter:brightness(1.06);box-shadow:0 6px 18px rgba(37,99,235,.4)}
 .origin-btns .ghost:active{transform:scale(.96);box-shadow:0 2px 6px rgba(37,99,235,.3)}
 .origin-btns .ghost:disabled{opacity:.55;cursor:default;transform:none}
