@@ -2,6 +2,14 @@
 
 에이전트 순환: Claude → Codex → Antigravity → Cursor → Claude
 
+## 이후 변경: 체험 의견 보내기·로그아웃 → 체험 화면·화면 폭 통일 (`main` 커밋 ec899bd, 2026-12-01 Claude, 배포 완료)
+
+- 체험 바닥글 「어디물어 소개」 → 「💬 의견 보내기」. 시트에서 별점(선택)·500자, `POST /v1/demo/opinion`(noAuth). 아이디 대신 서버가 접속 IP 의 솔트 해시 구분값(`체험·xxxxxxxx`)으로 저장, 하루 5번
+- 직접 로그아웃(로그아웃 버튼·AI 잠금 화면·비밀번호 변경 취소, `endSession` reason=`logout`)은 `try.html?logout=1` 로 이동해 안내 1번. 시간 만료·자동 로그아웃(expired·idle·lost)은 안내 창 때문에 로그인 화면 유지. `auth.js` 로그아웃 요청에 `keepalive`
+- 화면 폭 통일: `.login-view`·`.about-view` 를 체험 화면(`.app`)과 같은 `max-width:480px` 단 + 양옆 테두리(로그인·이용 신청·소개·서버 설정). 관리자 화면(`admin.html`)은 표가 넓어 제외
+- 확인: 헤드리스 Chrome(정적 서버만)에서 1000px 폭 다섯 화면 모두 480px 단, 390px 가로 넘침 없음, 로그아웃 안내·의견 창·별점 확인. 운영에서 실제 의견 전송·로그인 후 로그아웃 이동은 확인하지 않음(운영 DB·Slack 에 시험 글을 남기지 않으려고)
+- 시험: `node --test` 89 통과(의견·로그아웃·폭 시험 3개 추가), 기존 실패 2건 그대로. 백엔드 backend-go-fishing `macmini` c6e6a87 먼저 배포
+
 ## 이후 변경: 잠긴 버튼은 신청 페이지로 바로, 출발지 버튼은 선택된 버튼 색 (`main` 커밋 1e5be6a, 2026-12-01 Claude, 배포 완료)
 
 - 오너 지시: 물어보기 창 안에서 「오늘 가까운 바다 추천해줘」 외에는 베타 사용자 신청 유도 → 누르면 `register.html` 로 바로 이동(안내 창 없이, `goRegister`)
