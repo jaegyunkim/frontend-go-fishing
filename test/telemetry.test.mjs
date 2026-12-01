@@ -116,7 +116,8 @@ test('모든 HTML은 config 뒤 module 앞 classic telemetry 포함', () => {
   const root = new URL('../', import.meta.url);
   for (const file of fs.readdirSync(root).filter(f => f.endsWith('.html'))) {
     const html = fs.readFileSync(new URL(file, root), 'utf8');
-    const scripts = [...html.matchAll(/<script\b[^>]*>/g)].map(m => m[0]).filter(s => !s.includes("ld+json"));
+    // 방문 분석(GA4·네이버) 스크립트는 앱 스크립트 순서 검사에서 뺀다(about.html 처럼 분석 코드만 있는 정적 페이지는 아래에서 건너뜀)
+    const scripts = [...html.replace(/<script>[^<]*(gtag\(|wcs_add)[^<]*<\/script>/g, '').matchAll(/<script\b[^>]*>/g)].map(m => m[0]).filter(s => !s.includes("ld+json") && !/googletagmanager|wcs\.pstatic\.net/.test(s));
     if (!scripts.length) continue; // 스크립트 없는 정적 소개 페이지(about.html)는 제외
     const config = scripts.findIndex(s => s.includes('config.js'));
     const telemetry = scripts.findIndex(s => s.includes('telemetry.js'));

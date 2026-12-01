@@ -84,7 +84,9 @@ test('about.html: h1 하나, h1→h2→h3 계층(건너뛰기 없음), 이미지
   assert.match(h, /추천은 조과·안전·출입을 보장하지 않아요/);
   assert.match(h, /href="\.\/"/);
   assert.ok(!/<img[^>]+alt="[^"]+"/.test(h), '의미 있는 글자는 이미지 말고 본문으로');
-  assert.ok(!/<script(?![^>]*ld\+json)/.test(h), '구조화 데이터 외 스크립트 없음');
+  // 방문 분석(GA4·네이버 애널리틱스, 오너 지시 439426c)은 허용. 그 밖의 앱 스크립트는 없음
+  const appScripts = h.replace(/<script[^>]*googletagmanager[^>]*><\/script>|<script[^>]*wcs\.pstatic\.net[^>]*><\/script>|<script>[^<]*(gtag\(|wcs_add)[^<]*<\/script>/g, '');
+  assert.ok(!/<script(?![^>]*ld\+json)/.test(appScripts), '구조화 데이터·방문 분석 외 스크립트 없음');
 });
 
 test('about.html 자주 묻는 질문은 앱 도움말(guide.js FAQ)과 같은 내용', () => {
