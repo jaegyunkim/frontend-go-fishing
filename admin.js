@@ -1,9 +1,9 @@
-import { sortNewest, sortUsers } from './sort-newest.js?v=1.33.0';
-import { approvalMailto } from './approval-email.js?v=1.33.0';
+import { sortNewest, sortUsers } from './sort-newest.js?v=1.34.0';
+import { approvalMailto } from './approval-email.js?v=1.34.0';
 // 어디물어 관리자 화면: 계정·세션·사용량·대화 로그·로그인/작업 기록. 관리자 계정으로 로그인한 탭에서만 동작.
-import { state, api, health, startTimer, syncExpiry, setOnAuthLost, logout } from './auth.js?v=1.33.0';
-import { visitsHtml } from './admin-visits.js?v=1.33.0';
-import { resendPath, resendName, canResend, resendConfirmText, resendErrorText, GENERATE_LABEL, userForRequest, canGenerateOnRequest } from './resend-temp.js?v=1.33.0';
+import { state, api, health, startTimer, syncExpiry, setOnAuthLost, logout } from './auth.js?v=1.34.0';
+import { visitsHtml } from './admin-visits.js?v=1.34.0';
+import { resendPath, resendName, canResend, resendConfirmText, resendErrorText, GENERATE_LABEL, userForRequest, canGenerateOnRequest } from './resend-temp.js?v=1.34.0';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dt = v => v ? new Date(v).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '-';
@@ -304,17 +304,39 @@ const views = {
     bindBack();
   },
   // 체험 화면 「주소로 찾기」에서 고른 주소(보관 기간 없음). 구분값은 접속 IP 의 해시(체험·xxxxxxxx), IP 원문은 없음
-  async trialAddresses() {
+  async trialAddresses(opt = {}) {
     const { addresses } = await api('/v1/admin/trial-addresses?limit=1000');
-    const list = sortNewest(addresses, a => a.createdAt);
+    const list = sortNewest(addresses, a => a.createdAt), mode = opt.mode === 'region' ? 'region' : 'list';
     const visitors = new Set(list.map(a => a.visitor)).size;
     const area = a => String(a.coarse ?? '').split(' ').slice(0, 2).join(' ') || '알 수 없음'; // 시·도 + 시·군·구
-    const top = [...list.reduce((m, a) => m.set(area(a), (m.get(area(a)) ?? 0) + 1), new Map())].sort((x, y) => y[1] - x[1]).slice(0, 5);
-    view.innerHTML = `<div class="tool"><h2>체험 주소(최근 1000)</h2></div>
+    const groups = [...list.reduce((m, a) => { const k = area(a); const g = m.get(k) ?? { n: 0, visitors: new Set(), dongs: new Map(), last: a.createdAt }; g.n++; g.visitors.add(a.visitor); const d = String(a.coarse ?? '').split(' ').slice(2).join(' ') || '-'; g.dongs.set(d, (g.dongs.get(d) ?? 0) + 1); m.set(k, g); return m; }, new Map())].sort((x, y) => y[1].n - x[1].n);
+    const top = groups.slice(0, 5).map(([k, g]) => `${esc(k)} ${n(g.n)}`).join(' · ');
+    const table = mode === 'region'
+      ? `<div class="scroll"><table class="tbl"><tr><th>지역(시·도 시·군·구)</th><th class="num">건수</th><th class="num">구분값</th><th>많이 고른 동</th><th>최근</th></tr>
+        ${groups.map(([k, g]) => `<tr><td><b>${esc(k)}</b></td><td class="num">${n(g.n)}</td><td class="num">${n(g.visitors.size)}</td><td>${[...g.dongs].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([d, c]) => `${esc(d)} ${n(c)}`).join(' · ')}</td><td>${dt(g.last)}</td></tr>`).join('')}</table></div>`
+      : `<div class="scroll"><table class="tbl"><tr><th>시각</th><th>구분값</th><th>조회 출발지</th><th>도로명·지번</th><th>우편번호·건물명</th><th>검색어</th></tr>
+        ${list.map(a => `<tr><td>${dt(a.createdAt)}</td><td>${esc(a.visitor)}</td><td>${esc(a.coarse)}</td><td>${esc(a.roadAddress ?? '-')}${a.jibunAddress ? `<br><span class="sub">${esc(a.jibunAddress)}</span>` : ''}</td><td>${esc(a.zonecode ?? '-')}${a.buildingName ? ` · ${esc(a.buildingName)}` : ''}</td><td>${esc(a.query ?? '-')}</td></tr>`).join('')}</table></div>`;
+    view.innerHTML = `<div class="tool"><h2>체험 주소(최근 1000)</h2><div class="acts"><button data-mode="list" class="${mode === 'list' ? 'on' : ''}">목록</button><button data-mode="region" class="${mode === 'region' ? 'on' : ''}">지역별</button><button id="taCsv"${list.length ? '' : ' disabled'}>CSV 내려받기</button></div></div>
     <p class="sub">가입 없이 체험 화면에서 「주소로 찾기」로 고른 주소예요. 구분값은 접속 IP 를 해시한 값이라 같은 사람(같은 IP)이면 같은 값이고, IP 원문은 저장하지 않아요.</p>
-    <div class="card"><p class="sub">${n(list.length)}건 · 구분값 ${n(visitors)}개${top.length ? ` · 많이 찾은 지역 ${top.map(([k, v]) => `${esc(k)} ${n(v)}`).join(' · ')}` : ''}</p></div>
-    ${list.length ? `<div class="scroll"><table class="tbl"><tr><th>시각</th><th>구분값</th><th>조회 출발지</th><th>도로명·지번</th><th>우편번호·건물명</th><th>검색어</th></tr>
-    ${list.map(a => `<tr><td>${dt(a.createdAt)}</td><td>${esc(a.visitor)}</td><td>${esc(a.coarse)}</td><td>${esc(a.roadAddress ?? '-')}${a.jibunAddress ? `<br><span class="sub">${esc(a.jibunAddress)}</span>` : ''}</td><td>${esc(a.zonecode ?? '-')}${a.buildingName ? ` · ${esc(a.buildingName)}` : ''}</td><td>${esc(a.query ?? '-')}</td></tr>`).join('')}</table></div>` : '<div class="card"><p class="sub">아직 저장된 체험 주소가 없어요.</p></div>'}`;
+    <div class="card"><p class="sub">${n(list.length)}건 · 구분값 ${n(visitors)}개 · 지역 ${n(groups.length)}곳${top ? ` · 많이 찾은 지역 ${top}` : ''}</p></div>
+    ${list.length ? table : '<div class="card"><p class="sub">아직 저장된 체험 주소가 없어요.</p></div>'}`;
+    view.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => go('trialAddresses', { mode: b.dataset.mode }));
+    const csv = $('#taCsv'); if (csv) csv.onclick = () => downloadCsv(`체험주소-${new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10)}.csv`,
+      ['시각', '구분값', '조회 출발지', '도로명', '지번', '우편번호', '건물명', '검색어'], list.map(a => [new Date(a.createdAt).toISOString(), a.visitor, a.coarse, a.roadAddress, a.jibunAddress, a.zonecode, a.buildingName, a.query]));
+  },
+  // 체험 → 이용 신청 전환(같은 날 같은 사람을 접속 구분값으로 이어서 셈). 앞 단계 대비·체험 방문 대비 비율
+  async funnel(opt = {}) {
+    const days = [7, 14, 30, 60, 90].includes(Number(opt.days)) ? Number(opt.days) : 30;
+    const r = await api(`/v1/admin/funnel?days=${days}`);
+    const pct = v => v == null ? '-' : `${Math.round(v * 1000) / 10}%`;
+    const max = Math.max(1, ...r.funnel.map(f => f.fromTry));
+    view.innerHTML = `<div class="tool"><h2>체험 전환</h2><div class="acts">${[7, 14, 30, 60, 90].map(d => `<button data-days="${d}" class="${d === days ? 'on' : ''}">${d}일</button>`).join('')}</div></div>
+    <p class="sub">${esc(r.from)} ~ ${esc(r.today)} · 가입 없이 체험 화면에서 이용 신청까지 몇 명이 이어졌는지예요. 같은 날 같은 사람(접속 구분값)만 이어서 세고, 날짜가 바뀌면 이어지지 않아요. 신청 화면 방문·신청 완료는 체험 화면을 거친 사람만 비율에 넣어요.</p>
+    <div class="card"><div class="fn-list">${r.funnel.map((f, i) => `<div class="fn-row"><div class="fn-head"><b>${i + 1}. ${esc(f.label)}</b><span>${n(f.fromTry)}명${f.visitors !== f.fromTry ? ` <span class="sub">(전체 ${n(f.visitors)})</span>` : ''}</span></div>
+      <div class="ubar fn-bar"><i style="width:${(f.fromTry / max * 100).toFixed(1)}%"></i></div><div class="sub">${i ? `앞 단계 대비 ${pct(f.ofPrev)} · 체험 방문 대비 ${pct(f.ofTry)}` : '기준'}</div></div>`).join('')}</div></div>
+    <div class="scroll"><table class="tbl"><tr><th>날짜</th><th class="num">체험 방문</th><th class="num">추천 조회</th><th class="num">브리핑</th><th class="num">신청 이동</th><th class="num">신청 완료</th></tr>
+      ${[...r.daily].reverse().map(d => `<tr><td>${esc(d.day)}</td><td class="num">${n(d.try_view)}</td><td class="num">${n(d.try_ask)}</td><td class="num">${n(d.try_brief)}</td><td class="num">${n(d.try_cta)}</td><td class="num">${n(d.register_done)}</td></tr>`).join('')}</table></div>`;
+    view.querySelectorAll('[data-days]').forEach(b => b.onclick = () => go('funnel', { days: b.dataset.days }));
   },
   async actions() {
     const { actions } = await api('/v1/admin/actions');
@@ -326,6 +348,12 @@ const views = {
 const devPlat = d => d ? [d.platform, d.model, d.os].filter(Boolean).join(' · ') : '';
 const devBrowser = d => d ? (d.label ?? d.browser ?? '') : '';
 const capBar = c => c ? `<div class="capbar">${[['오늘 신청', c.registers], ['베타 테스터', c.users], ['오늘 로그인', c.logins]].map(([l, v]) => `<div class="${v.used >= v.max ? 'full' : v.used >= v.max * 0.8 ? 'near' : ''}"><span>${l}</span><b>${n(v.used)} / ${n(v.max)}</b><i><em style="width:${Math.min(100, v.max ? v.used / v.max * 100 : 100).toFixed(1)}%"></em></i></div>`).join('')}</div><p class="sub">정원에 닿으면 새 신청·승인·로그인을 막아요(관리자·내부 테스터 예외).</p>` : '';
+/** CSV 내려받기(엑셀 한글이 깨지지 않게 BOM, =·+·-·@ 로 시작하는 칸은 수식으로 실행되지 않게 앞에 ' ) */
+function downloadCsv(name, head, rows) {
+  const cell = v => { let t = v == null ? '' : String(v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+  const blob = new Blob(['\ufeff' + [head, ...rows].map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
 const backBar = title => `<div class="tool"><div class="acts"><button id="backUsers">← 사용자</button></div><h2>${title}</h2></div>`;
 function bindBack() { const b = $('#backUsers'); if (b) b.onclick = () => go('users'); }
 async function go(v, opt) {

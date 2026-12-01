@@ -517,3 +517,7 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .signup-cta{padding:0;border:0;border-radius:14px;background:none;box-shadow:none;gap:0}
 .signup-cta:hover,.signup-cta:focus-visible{transform:none;box-shadow:none}
 .signup-cta .cta-btn{margin-top:0;min-height:50px;display:flex;align-items:center;justify-content:center;border-radius:14px;box-shadow:0 4px 14px rgba(255,107,61,.3)}
+/* ==== 개인정보 처리방침 v1.34.0 ==== */
+.reg-privacy{margin:12px 0 0;font-size:12.5px;color:var(--sub);text-align:center}.reg-privacy a,.privacy a{color:var(--accInk);font-weight:700}
+.privacy h2{margin:22px 0 8px;font-size:17px;color:var(--ink)}.privacy h3{margin:14px 0 6px;font-size:15px;color:var(--accInk)}
+.privacy ul{margin:0 0 8px;padding-left:20px;font-size:14px;line-height:1.7;color:var(--ink)}.privacy p{font-size:14px;line-height:1.7;color:var(--ink)}

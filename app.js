@@ -5,14 +5,14 @@ const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const won = n => n == null ? '-' : `${Math.round(n).toLocaleString('ko-KR')}원`;
 const GATE = { PASS: '안전 양호', PASS_WITH_CAUTION: '조건부 주의', REVIEW_REQUIRED: '현장 확인', HARD_BLOCK: '출조 자제' };
 const badge = g => g ? `<span class="badge b-${esc(g)}">${esc(GATE[g] ?? g)}</span>` : '';
-import { sortNewest } from './sort-newest.js?v=1.33.0';
-import { SAFETY_NOTE, helpHtml } from './guide.js?v=1.33.0';
+import { sortNewest } from './sort-newest.js?v=1.34.0';
+import { SAFETY_NOTE, helpHtml } from './guide.js?v=1.34.0';
 // 안전 안내·도움말을 로그인 화면과 설정 창에 채운다(문구는 guide.js 한 곳에서 관리).
 document.querySelectorAll('[data-safety]').forEach(el => { el.innerHTML = SAFETY_NOTE; });
 document.querySelectorAll('[data-help]').forEach(el => { el.innerHTML = helpHtml(); });
 
 // ---- 설정·인증(auth.js) ----
-import { state, setApi, api, health, login, logout, startTimer, syncExpiry, saveAuth, setOnAuthLost, setOnMustChange, loadAuthImage, remaining, sessionMinutes, loginQuota, timesKo } from './auth.js?v=1.33.0';
+import { state, setApi, api, health, login, logout, startTimer, syncExpiry, saveAuth, setOnAuthLost, setOnMustChange, loadAuthImage, remaining, sessionMinutes, loginQuota, timesKo } from './auth.js?v=1.34.0';
 let SID = localStorage.getItem('gofishing.session') || (crypto.randomUUID?.() ?? String(Date.now()) + Math.random().toString(16).slice(2));
 localStorage.setItem('gofishing.session', SID);
 const SAVED_ID_KEY = 'gofishing.savedLoginId'; // 아이디 저장(이메일만, 비밀번호는 저장하지 않음)
@@ -239,10 +239,23 @@ document.addEventListener('pointerdown', e => { const d = $('#todayTip'); if (d 
 document.addEventListener('pointerdown', e => { const t = $('#originTip'); if (t && !t.hidden && !t.contains(e.target) && !e.target.closest?.('#originBar')) hideOriginTip(); }, true);
 function hideOriginTip() { $('#originTip').hidden = true; clearTimeout(originTipTimer); }
 /** 가끔씩 안내: 출발지가 없으면 로그인할 때마다 + 3분 뒤 한 번 더, 1~4곳이면 사흘에 한 번 */
+// 체험 → 가입 이어받기: 출발지가 하나도 없을 때, 같은 접속에서 최근 1일 안에 체험 「주소로 찾기」로 고른 출발지(시·군·구·동)가 있으면 그걸 바로 등록하자고 권한다
+let trialCarry = null;
+async function offerTrialOrigin() {
+  try { trialCarry = (await api('/v1/me/trial-origin', { timeoutMs: 8000 })).origin || null; } catch { trialCarry = null; }
+  if (!trialCarry || origins.length || !state.auth) return false;
+  showOriginTip(`체험에서 고른 출발지 '${trialCarry}'(으)로 등록할까요?\n등록하면 가까운 바다낚시 포인트와 오늘 날씨를 먼저 알려 드려요. 다른 곳이면 '나중에'를 누르고 출발지 관리에서 바꿔 주세요.`);
+  $('#originTipAdd').textContent = `'${trialCarry}' 등록하기`;
+  return true;
+}
+$('#originTipAdd').onclick = async () => {
+  if (trialCarry && !origins.length) { const text = trialCarry; trialCarry = null; $('#originTipAdd').textContent = '출발지 등록하기'; if (await addOrigin(text)) return; toast('체험 출발지를 등록하지 못했어요. 주소로 다시 찾아 주세요.'); }
+  openOriginDialog();
+};
 function nudgeOrigins() {
   clearTimeout(originNudgeTimer);
   if (!origins.length) {
-    showOriginTip(TIP_FIRST);
+    offerTrialOrigin().then(offered => { if (!offered && state.auth && !origins.length) showOriginTip(TIP_FIRST); });
     originNudgeTimer = setTimeout(() => { if (state.auth && !origins.length) showOriginTip(TIP_FIRST); }, 180000);
   } else if (origins.length < originMax) {
     const last = Number(localStorage.getItem('gofishing.originTipAt') || 0);
@@ -329,7 +342,6 @@ async function addOrigin(text, fromSearch = false) {
 }
 function openOriginDialog() { hideOriginTip(); setPicked(null); $('#originInput').value = ''; $('#originFormMsg').textContent = ''; $('#postcodeWrap').hidden = true; $('#postcodeBox').innerHTML = ''; renderOriginList(); $('#originDialog').showModal(); if (origins.length < originMax) setTimeout(() => $('#originInput').focus(), 50); }
 $('#originDialogClose').onclick = () => { $('#postcodeWrap').hidden = true; $('#postcodeBox').innerHTML = ''; $('#originDialog').close(); };
-$('#originTipAdd').onclick = openOriginDialog;
 $('#originTipClose').onclick = hideOriginTip;
 $('#originForm').addEventListener('submit', async e => {
   e.preventDefault(); // 엔터 = 주소 찾기(키워드 그대로 등록하지 않음)

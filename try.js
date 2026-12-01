@@ -2,8 +2,8 @@
 // 서버(POST /v1/demo/chat)는 AI(MonoGPT·Jev)를 부르지 않고 규칙으로만 답하며, 브리핑은 바다·물때·해와 달까지만 보낸다.
 // 그 뒤 섹션(부이·포인트 정보·지도·가는 길·주변·응급실·안전 체크)은 제목만 보여 주고 베타 신청으로 안내한다(서버가 자료를 만들지 않음).
 // 두 번째 브리핑·두 번째 포인트·두 번째 출발지는 베타 안내 창을 연다. 로그인 토큰은 쓰지 않는다.
-import { api } from './auth.js?v=1.33.0';
-import { SAFETY_NOTE } from './guide.js?v=1.33.0';
+import { api } from './auth.js?v=1.34.0';
+import { SAFETY_NOTE } from './guide.js?v=1.34.0';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -44,8 +44,12 @@ let sending = false;
 
 // ---------- 베타 안내 ----------
 /** 베타 사용자 신청 페이지로 이동(물어보기 창의 잠긴 버튼·카드, 입력창, 보내기 버튼) */
-const goRegister = () => { location.href = 'register.html'; };
-function openBeta(reason) { $('#betaReason').textContent = reason; const d = $('#betaDialog'); if (!d.open) d.showModal(); }
+// 체험 → 이용 신청 전환 측정(같은 날 같은 사람은 서버가 1번만 센다, 실패해도 화면 동작에는 영향 없음). 조회·브리핑·신청 완료는 서버가 직접 센다
+const step = s => { try { api('/v1/funnel', { method: 'POST', noAuth: true, keepalive: true, timeoutMs: 5000, body: JSON.stringify({ step: s }) }).catch(() => {}); } catch { /* 무시 */ } };
+if (document.prerendering) document.addEventListener('prerenderingchange', () => step('try_view'), { once: true }); else step('try_view');
+document.addEventListener('click', e => { if (e.target.closest?.('a[href="register.html"]')) step('try_cta'); }, true);
+const goRegister = () => { step('try_cta'); location.href = 'register.html'; };
+function openBeta(reason) { step('try_lock'); $('#betaReason').textContent = reason; const d = $('#betaDialog'); if (!d.open) d.showModal(); }
 $('#betaClose').onclick = () => $('#betaDialog').close();
 $('#btnMoreOrigin').onclick = () => openBeta('체험에서는 출발지를 1곳만 쓸 수 있어요. 베타 계정이 있으면 자주 출발하는 곳을 5곳까지 저장해 두고 골라 쓸 수 있어요.');
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', e => { if (e.target === d) d.close(); });
@@ -74,7 +78,7 @@ function drawLeft(limit) {
 // ---------- ① 출발지(1곳): 현재 위치 또는 주소 ----------
 function setOrigin(label) {
   const changed = origin?.label && origin.label !== label;
-  origin = { label };
+  origin = { label }; step('try_origin');
   $('#originNow').innerHTML = `<b>${esc(label)}</b> <span>에서 출발해요</span>`;
   if (!$('#chat').dataset.started || changed) startChat(changed);
 }
@@ -84,24 +88,6 @@ function startChat(changed = false) {
   bubble('bot', md(changed ? `출발지를 **${origin.label}**(으)로 바꿨어요. 체험에서는 출발지 1곳만 쓸 수 있어서 이전 출발지 대신 이곳을 기준으로 볼게요.` : `**${origin.label}** 기준으로 볼게요. 무엇이 궁금하세요? 아래 버튼을 눌러 보세요. 직접 질문은 베타 계정에서 할 수 있어요.`));
   renderMessage({ type: 'actions', buttons: [{ label: '오늘 가까운 바다 추천해줘', message: '오늘 추천해줘' }, { label: '내일 추천해줘', message: '내일 추천해줘' }, { label: '대표 포인트 알려줘', message: '대표 포인트 알려줘' }, { label: '이번주 토요일 바다 날씨', message: '이번주 토요일 바다 날씨 알려줘' }] });
 }
-let locating = false;
-// 체험에서는 현재 위치 조회를 쓰지 않는다(버튼 비활성). 출발지는 주소로 찾기로만 정한다
-$('#btnGps').onclick = () => {
-  if ($('#btnGps').hasAttribute('disabled') && !locating) return toast('체험에서는 주소로 찾기로 출발지를 정해 주세요');
-  if (!navigator.geolocation) return toast('이 기기에서는 위치를 쓸 수 없어요. 주소로 찾아 주세요');
-  if (locating) return; locating = true; $('#btnGps').disabled = true; $('#originNow').textContent = '현재 위치를 찾는 중이에요…';
-  const done = () => { locating = false; };
-  navigator.geolocation.getCurrentPosition(async p => {
-    const lat = p.coords.latitude.toFixed(4), lon = p.coords.longitude.toFixed(4);
-    try {
-      const r = await api(`/v1/demo/place-name?lat=${lat}&lon=${lon}`, { noAuth: true, timeoutMs: 10000 });
-      done(); if (r.label) setOrigin(r.label); else { $('#originNow').textContent = '주소를 찾지 못했어요. 주소로 찾아 주세요'; }
-    } catch (e) { done(); $('#originNow').textContent = e?.status === 400 ? '국내 위치만 안내할 수 있어요. 주소로 찾아 주세요' : '위치 이름을 찾지 못했어요. 주소로 찾아 주세요'; }
-  }, e => {
-    done(); $('#originNow').innerHTML = origin ? `<b>${esc(origin.label)}</b> <span>에서 출발해요</span>` : '아직 고르지 않았어요';
-    toast(e?.code === 1 ? '위치 사용이 허용되지 않았어요. 브라우저 설정에서 허용하거나 주소로 찾아 주세요' : '현재 위치를 찾지 못했어요. 주소로 찾아 주세요', 5000);
-  }, { timeout: 10000, maximumAge: 600000 });
-};
 let postcodeLoading = null;
 function loadPostcode() {
   if (window.daum?.Postcode) return Promise.resolve();

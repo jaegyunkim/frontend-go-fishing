@@ -23,7 +23,7 @@ test('체험 스크립트: 로그인 API·AI 를 쓰지 않고 체험 API 만(no
   const js = read('try.js');
   const paths = [...js.matchAll(/api\(`?'?(\/v1\/[\w/-]+)/g)].map(m => m[1]);
   assert.ok(paths.length >= 2);
-  assert.ok(paths.every(p => p.startsWith('/v1/demo/')), paths.join(','));
+  assert.ok(paths.every(p => p.startsWith('/v1/demo/') || p === '/v1/funnel'), paths.join(','));
   assert.equal((js.match(/api\(/g) || []).length, (js.match(/noAuth: true/g) || []).length);
   assert.doesNotMatch(js, /\/v1\/chat|\/v1\/web-outlook|\/v1\/tts|\/v1\/map\/static|\/v1\/suggest/);
   assert.doesNotMatch(js, /mr_(openai|anthropic|gemini|universal)_|sk-[A-Za-z0-9]/);
@@ -109,11 +109,26 @@ test('모바일 폭 통일: 로그인·신청·소개 화면도 체험 화면과
   assert.match(css, /\.login-view,\.about-view\{max-width:480px;margin:0 auto/);
 });
 
-test('체험: 현재 위치로 버튼은 비활성, 출발지는 주소로 찾기로', () => {
+test('체험: 현재 위치로 버튼 제거, 출발지는 주소로 찾기로만(위치 권한·위치 이름 조회 없음)', () => {
   const h = read('try.html'), js = read('try.js');
-  assert.match(h, /<button type="button" id="btnGps" class="ghost" disabled[^>]*>/);
-  assert.match(h, /id="btnAddr"/);
-  assert.doesNotMatch(js, /\$\('#btnGps'\)\.disabled = false/);
+  assert.doesNotMatch(h, /id="btnGps"/);
+  assert.doesNotMatch(js, /btnGps|geolocation|\/v1\/demo\/place-name/);
+  assert.match(h, /<div class="origin-btns one">\s*<button type="button" id="btnAddr"/);
+});
+
+test('체험 → 신청 전환 단계: 방문·출발지·잠긴 기능·신청 이동만 화면이 알림', () => {
+  const js = read('try.js');
+  for (const s of ['try_view', 'try_origin', 'try_lock', 'try_cta']) assert.match(js, new RegExp(`step\\('${s}'\\)`), s);
+  assert.doesNotMatch(js, /step\('(try_ask|try_brief|register_done)'\)/, '조회·브리핑·신청 완료는 서버가 셈');
+  assert.match(js, /api\('\/v1\/funnel', \{ method: 'POST', noAuth: true, keepalive: true/);
+});
+
+test('개인정보 처리방침: 체험·로그인·신청·소개에서 연결, 실제 수집 항목·외부 서비스·권리, 검색 제외', () => {
+  const p = read('privacy.html');
+  for (const k of ['주소로 찾기에서 고른 주소', '접속 구분값', '대화 내용', '대략적인 위치', 'Google Analytics 4', 'MonoGPT', '카카오', '이용자 권리']) assert.ok(p.includes(k), k);
+  assert.match(p, /<meta name="robots" content="noindex">/);
+  for (const f of ['try.html', 'index.html', 'register.html', 'about.html']) assert.match(read(f), /href="privacy\.html"/, f);
+  assert.match(read('try.html'), /주소를 고르면[^<]*동의하는 것으로 봐요/);
 });
 
 test('체험: 출발지는 처음에 비어 있고, 주소로 찾은 뒤에만 표시, 브라우저 저장소에 저장하지 않음', () => {
@@ -140,4 +155,11 @@ test('사용자 안내에는 보관 기간(○일간·○일 동안) 언급이 �
     const t = read(f).replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, ''); // 주석 제외
     assert.doesNotMatch(t, /\d+\s*일\s*(간|동안)|\d+\s*일\s*보관|최근\s*\d+\s*일/, f);
   }
+});
+
+test('체험 → 가입 이어받기: 출발지가 없으면 체험 출발지 등록을 먼저 권함', () => {
+  const js = read('app.js');
+  assert.match(js, /api\('\/v1\/me\/trial-origin'/);
+  assert.match(js, /offerTrialOrigin\(\)\.then\(offered => \{ if \(!offered/);
+  assert.match(js, /if \(trialCarry && !origins\.length\) \{[^}]*addOrigin\(text\)/);
 });

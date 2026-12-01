@@ -93,3 +93,5 @@ dialog.sheet{padding:18px}
 .login-page .login-notes-wrap{margin:0 0 10px}
 .login-page .signup-cta{margin-top:0}
 .try-foot a.about-link,.try-foot a.about-link:visited{display:inline;min-height:0;margin:0;font-size:inherit;color:var(--accInk);font-weight:700;text-decoration:underline}
+.origin-btns.one{grid-template-columns:1fr}
+.pick-hint a,.sheet-note a{color:var(--accInk);font-weight:700;text-decoration:underline}
