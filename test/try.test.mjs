@@ -123,3 +123,13 @@ test('체험: 출발지는 처음에 비어 있고, 주소로 찾은 뒤에만 �
   assert.doesNotMatch(js, /store\.set\('gofishing\.demoOrigin'|localStorage\.setItem\('gofishing\.demoOrigin'|sessionStorage[^\n]*demoOrigin/);
   assert.match(js, /localStorage\.removeItem\('gofishing\.demoOrigin'\)/);
 });
+
+test('체험 주소로 찾기: 고른 주소 검색 결과를 서버 DB 저장 경로로 보내고, 안내 문구도 저장한다고 알림', () => {
+  const h = read('try.html'), js = read('try.js');
+  assert.match(js, /oncomplete: d => \{ dlg\.close\(\); const c = coarseAddress\(d\); saveAddress\(d, c\); setOrigin\(c\); \}/);
+  assert.match(js, /api\('\/v1\/demo\/address', \{ method: 'POST', noAuth: true/);
+  for (const k of ['zonecode', 'roadAddress', 'jibunAddress', 'buildingName', 'sido', 'sigungu', 'bname', 'query']) assert.match(js, new RegExp(k + ': d\\.' + k));
+  assert.doesNotMatch(h, /정확한 주소는 저장하지 않고/);
+  assert.match(h, /30일간 저장/);
+  assert.doesNotMatch(js, /localStorage\.setItem\('gofishing\.demoOrigin'/);
+});

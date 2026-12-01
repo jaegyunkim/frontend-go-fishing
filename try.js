@@ -112,12 +112,17 @@ function loadPostcode() {
     next(0);
   });
 }
+/** 고른 주소를 서버 DB 에 저장(30일, 아이디 대신 IP 해시 구분값). 실패해도 체험 동작에는 영향 없음. 브라우저에는 저장하지 않는다 */
+function saveAddress(d, coarse) {
+  const body = { query: d.query, zonecode: d.zonecode, roadAddress: d.roadAddress, jibunAddress: d.jibunAddress || d.autoJibunAddress, buildingName: d.buildingName, sido: d.sido, sigungu: d.sigungu, bname: d.bname, coarse };
+  api('/v1/demo/address', { method: 'POST', noAuth: true, keepalive: true, timeoutMs: 10000, body: JSON.stringify(body) }).catch(() => {});
+}
 const coarseAddress = d => [d.sido, d.sigungu, d.bname1 || d.bname || ''].filter(Boolean).join(' ');
 $('#addrClose').onclick = () => $('#addrDialog').close();
 $('#btnAddr').onclick = async () => {
   const dlg = $('#addrDialog'), box = $('#postcodeBox'); $('#addrMsg').textContent = ''; box.innerHTML = ''; dlg.showModal();
   try { await loadPostcode(); } catch (e) { $('#addrMsg').textContent = e.message; return; }
-  new window.daum.Postcode({ width: '100%', height: '100%', oncomplete: d => { dlg.close(); setOrigin(coarseAddress(d)); } }).embed(box, { autoClose: false });
+  new window.daum.Postcode({ width: '100%', height: '100%', oncomplete: d => { dlg.close(); const c = coarseAddress(d); saveAddress(d, c); setOrigin(c); } }).embed(box, { autoClose: false });
 };
 
 // ---------- ② 물어보기 ----------
