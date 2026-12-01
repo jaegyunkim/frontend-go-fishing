@@ -130,6 +130,14 @@ test('체험 주소로 찾기: 고른 주소 검색 결과를 서버 DB 저장 �
   assert.match(js, /api\('\/v1\/demo\/address', \{ method: 'POST', noAuth: true/);
   for (const k of ['zonecode', 'roadAddress', 'jibunAddress', 'buildingName', 'sido', 'sigungu', 'bname', 'query']) assert.match(js, new RegExp(k + ': d\\.' + k));
   assert.doesNotMatch(h, /정확한 주소는 저장하지 않고/);
-  assert.match(h, /30일간 저장/);
+  assert.match(h, /서비스 개선을 위해 저장/);
+  assert.doesNotMatch(h, /30일간 저장/);
   assert.doesNotMatch(js, /localStorage\.setItem\('gofishing\.demoOrigin'/);
+});
+
+test('사용자 안내에는 보관 기간(○일간·○일 동안) 언급이 없음', () => {
+  for (const f of ['index.html', 'try.html', 'register.html', 'about.html', 'app.js', 'try.js', 'guide.js']) {
+    const t = read(f).replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, ''); // 주석 제외
+    assert.doesNotMatch(t, /\d+\s*일\s*(간|동안)|\d+\s*일\s*보관|최근\s*\d+\s*일/, f);
+  }
 });

@@ -112,7 +112,7 @@ function loadPostcode() {
     next(0);
   });
 }
-/** 고른 주소를 서버 DB 에 저장(30일, 아이디 대신 IP 해시 구분값). 실패해도 체험 동작에는 영향 없음. 브라우저에는 저장하지 않는다 */
+/** 고른 주소를 서버 DB 에 저장(보관 기간 없음, 아이디 대신 IP 해시 구분값). 실패해도 체험 동작에는 영향 없음. 브라우저에는 저장하지 않는다 */
 function saveAddress(d, coarse) {
   const body = { query: d.query, zonecode: d.zonecode, roadAddress: d.roadAddress, jibunAddress: d.jibunAddress || d.autoJibunAddress, buildingName: d.buildingName, sido: d.sido, sigungu: d.sigungu, bname: d.bname, coarse };
   api('/v1/demo/address', { method: 'POST', noAuth: true, keepalive: true, timeoutMs: 10000, body: JSON.stringify(body) }).catch(() => {});

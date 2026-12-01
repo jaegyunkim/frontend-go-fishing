@@ -546,7 +546,7 @@ function recordLoginLocation() {
     { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
 }
 
-// ---- 내 대화 기록(최근 30일) ----
+// ---- 내 대화 기록(서버가 보관 중인 대화) ----
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
 const kst = iso => { const d = new Date(new Date(iso).getTime() + 9 * 3600e3); return { date: `${d.getUTCFullYear()}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.${String(d.getUTCDate()).padStart(2, '0')}(${WD[d.getUTCDay()]})`, time: d.toISOString().slice(11, 16) }; };
 async function loadHistory() {
@@ -558,7 +558,7 @@ async function loadHistory() {
     box.innerHTML = sortNewest(sessions, s => s.startedAt, s => s.id ?? s.sessionId).map((s, i) => { const t = kst(s.startedAt), q = s.messages.filter(m => m.role === 'user').length;
       return `<details class="hist-sess"${i === 0 ? ' open' : ''}><summary><span><b>${esc(t.date)}</b> ${esc(t.time)} 로그인</span><span class="hist-n">질문 ${q}개</span></summary><div class="hist-msgs">${s.messages.map(m => m.role === 'user'
         ? `<div class="msg user">${esc(m.content)}</div><div class="hist-re"><span>${esc(kst(m.at).time)}</span><button type="button" data-ask="${esc(m.content)}">다시 묻기</button></div>`
-        : `<div class="msg bot">${md(m.content)}</div>`).join('')}</div></details>`; }).join('') + '<p class="hist-hint">대화는 서비스 개선과 운영을 위해 30일간 보관된 뒤 자동으로 지워져요.</p>';
+        : `<div class="msg bot">${md(m.content)}</div>`).join('')}</div></details>`; }).join('') + '<p class="hist-hint">대화는 서비스 개선과 운영을 위해 보관돼요.</p>';
     box.querySelectorAll('[data-ask]').forEach(b => b.onclick = () => { showTab('chat'); send(b.dataset.ask); });
   } catch (e) { box.innerHTML = `<p class="empty">대화 기록을 불러오지 못했어요. ${esc(e.message || '')}</p>`; }
 }
