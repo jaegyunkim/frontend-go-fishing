@@ -24,14 +24,13 @@
 .scroll .tbl{min-width:860px}
 .tbl th,.tbl td{white-space:nowrap}
 .tbl td.sub,.tbl td .sub{white-space:normal}
-@media (min-width:900px){.aview{padding:16px 20px}}
 
 .access-url{display:flex;flex-direction:column;gap:2px;margin:6px 0 12px}.access-url span{font-size:12px;color:var(--dim)}.access-url a{color:#93c5fd;font-weight:600;word-break:break-all;user-select:all}
 
-/* ---- 모바일 반응형(아이폰 등 좁은 화면) ---- */
+/* ---- 모바일 배치: 모든 화면 폭에서 적용(v1.33.0부터 관리자 화면도 체험 화면과 같은 480px 단) ---- */
 .top-right .link-btn{white-space:nowrap}
 #who{overflow-wrap:anywhere}
-@media (max-width:720px){
+
   .admin{max-width:none}
   .top{gap:8px;padding-left:12px;padding-right:12px}
   .brand img{width:26px;height:26px}.brand h1{font-size:15px}#who{font-size:11px}
@@ -64,15 +63,15 @@
   .settings input,.settings select,.card input,.card select{font-size:16px;width:100%;box-sizing:border-box;min-height:44px}
   .settings .grid2,.card .grid2{grid-template-columns:1fr}
   .settings button,.card form button{min-height:44px}
-}
-@media (max-width:720px){.tbl td .cell{min-width:0;line-height:1.55}.tbl td .cell .pill{margin-top:4px}}
+
+.tbl td .cell{min-width:0;line-height:1.55}.tbl td .cell .pill{margin-top:4px}
 .card a{color:#93c5fd;font-weight:600;overflow-wrap:anywhere}
 .card form label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--dim)}
 .card input,.card select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px}
 .card input:focus,.card select:focus{outline:2px solid #0891b2;outline-offset:1px}
 .card form button{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}
 .card .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
-@media (max-width:720px){.card .grid2{grid-template-columns:1fr}}
+.card .grid2{grid-template-columns:1fr}
 
 .llm-form{display:flex;flex-direction:column;gap:10px;margin-top:10px}
 .llm-form label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--dim)}
@@ -97,7 +96,7 @@ table th,table td{border-color:var(--line)}
 .ubar{width:110px;height:8px;border-radius:6px;background:#eef2f7;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:6px}.ubar i{display:block;height:100%;background:var(--grad,linear-gradient(90deg,#06b6d4,#2563eb))}.ubar i.over{background:#e11d48}
 .qday{padding:0;overflow:hidden}.qday summary{padding:12px 14px;cursor:pointer;display:flex;gap:8px;align-items:center}
 .qlist{list-style:none;margin:0;padding:4px 14px 12px;display:flex;flex-direction:column;gap:8px;border-top:1px dashed var(--line)}.qlist li div{font-size:14px;color:var(--ink);white-space:pre-wrap}
-@media (max-width:720px){.mini-btn{min-height:34px;padding:5px 12px;font-size:12.5px}}
+.mini-btn{min-height:34px;padding:5px 12px;font-size:12.5px}
 /* 운영 정원 표시 v1.12.0 */
 .capbar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 2px}
 .capbar>div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:3px}
@@ -140,8 +139,8 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .vz-read{margin:4px 0 0;font-size:12.5px;color:var(--ink);min-height:1.5em}
 .vz-more{margin-top:8px}.vz-more summary{cursor:pointer;font-size:12.5px;color:var(--accInk,#0e7490);font-weight:600;padding:4px 0}
 .vz-sep{color:var(--sub);margin:0 4px}
-@media (max-width:900px){.vz-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:720px){.vz-kv b{font-size:17px}.vz-ks{font-size:12px}.vz-read{font-size:13px}}
+.vz-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vz-kv b{font-size:17px}.vz-ks{font-size:12px}.vz-read{font-size:13px}
 @media (max-width:360px){.vz-kpis{grid-template-columns:1fr}}
 /* 접속현황 섹션 탭·보기 전환·요약·표 v1.18.8 */
 .vz-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px;padding:2px 0}
@@ -162,8 +161,8 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .vz-tbl .num{text-align:right}.vz-tbl tr:last-child td{border-bottom:0}
 .vz-tbl td .sub{font-size:11.5px}.vz-tbl .pill{font-size:10.5px;padding:0 6px}
 .vz-foot summary h3{display:inline;margin:0}.vz-foot summary::before{content:'▸ ';color:var(--sub)}.vz-foot[open] summary::before{content:'▾ '}
-@media (max-width:900px){.vz-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:720px){.vz-tabs{gap:5px}.vz-tabs button{flex:1 0 calc(25% - 5px);padding:5px 4px;font-size:12.5px}.vz-tbl{font-size:12px}.vz-tbl th,.vz-tbl td{padding:6px}}
+.vz-sum{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vz-tabs{gap:5px}.vz-tabs button{flex:1 0 calc(25% - 5px);padding:5px 4px;font-size:12.5px}.vz-tbl{font-size:12px}.vz-tbl th,.vz-tbl td{padding:6px}
 @media (max-width:360px){.vz-sum{grid-template-columns:1fr}}
 /* 접속현황: 기기·지역 */
 .vz-seglist{margin:12px 0 4px}.vz-seglist h4{margin:0 0 6px;font-size:14px}
@@ -190,7 +189,7 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .atabs-arrow.next{right:0;justify-content:flex-end;background:linear-gradient(270deg,var(--bg) 45%,rgba(247,252,254,0))}
 .atabs-wrap.can-prev .atabs-arrow.prev,.atabs-wrap.can-next .atabs-arrow.next{opacity:1;pointer-events:auto}
 @media (prefers-reduced-motion:reduce){.atabs-arrow{transition:none}}
-@media (max-width:720px){.atabs-wrap{position:sticky;top:0;z-index:5}}
+.atabs-wrap{position:sticky;top:0;z-index:5}
 /* 임시 비밀번호 메일 다시 보내기: 터치 영역 44px 이상, 좁은 화면에서 줄바꿈 */
 .acts button.resend-btn{min-height:44px;white-space:normal;max-width:100%;text-align:center;line-height:1.3}
 .acts button.resend-btn:disabled{opacity:.5;cursor:wait}
@@ -199,3 +198,6 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .acts button.approve-btn:active{background:#e65a2e;border-color:#c2410c;color:#2b1200}
 .acts button.approve-btn:focus-visible{outline:3px solid #2b1200;outline-offset:2px}
 .acts button.approve-btn:disabled{cursor:wait}
+/* ==== 모바일 폭 통일 v1.33.0: 관리자 화면도 체험 화면(.app 480px 단)과 같은 폭·양옆 테두리. 표는 위 규칙으로 항상 카드형 ==== */
+.admin{max-width:480px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.tbl td{border-bottom-color:var(--line)}

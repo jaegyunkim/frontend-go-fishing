@@ -510,3 +510,10 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 /* ==== 모바일 폭 통일 v1.33.0: 로그인·이용 신청·소개·서버 설정 화면도 체험 화면(.app 480px 단)과 같은 폭·테두리 ==== */
 .login-view,.about-view{max-width:480px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line)}
 .login-card,.about-card{max-width:none}
+/* ==== 로그인 화면 전체 채움 v1.33.0: 카드 바깥 여백·둥근 테두리·그림자 없이 480px 단을 위아래까지 꽉 채움(이용 신청·서버 설정도 같은 틀) ==== */
+.login-view{padding:0;align-items:stretch;justify-content:stretch}
+.login-card{min-height:100dvh;box-sizing:border-box;border:0;border-radius:0;box-shadow:none;padding:0 22px calc(28px + env(safe-area-inset-bottom))}
+/* ==== 로그인 화면 이용 신청: 안내 상자(제목·설명·노란 테두리) 없이 주황 버튼만 v1.33.0 ==== */
+.signup-cta{padding:0;border:0;border-radius:14px;background:none;box-shadow:none;gap:0}
+.signup-cta:hover,.signup-cta:focus-visible{transform:none;box-shadow:none}
+.signup-cta .cta-btn{margin-top:0;min-height:50px;display:flex;align-items:center;justify-content:center;border-radius:14px;box-shadow:0 4px 14px rgba(255,107,61,.3)}
