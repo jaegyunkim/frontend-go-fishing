@@ -2,6 +2,16 @@
 
 에이전트 순환: Claude → Codex → Antigravity → Cursor → Claude
 
+## 이번 작업: 가입 없이 체험 화면을 첫 화면으로 (`main` 커밋 2c01fd8, v1.33.0 / 서비스 워커 v105, 2026-12-01 Claude, 배포 완료)
+
+- 오너 지시: 로그인 화면 대신 꼬리길(`frontend-tail-trail/try.html`)과 같은 체험 화면. MonoGPT 크레딧이 들지 않게 공공데이터 위주
+- `try.html`·`try.js`·`try.css` 신규: ① 출발지 1곳(현재 위치·주소, 추가는 베타 안내) → ② 물어보기(대화, 하루 질문 20번 표시) → ③ 포인트 1곳 브리핑(포인트·바다·물때·조위·해와 달까지), 그 뒤 7개 섹션은 제목만 + 베타 신청 안내
+- 잠금: 브리핑 전에는 추천 1순위만(대표 포인트 목록은 아무거나 1곳), 브리핑 뒤 다른 포인트·두 번째 출발지는 베타 안내 창. 서버(`/v1/demo/chat`)도 두 번째 포인트 자료를 보내지 않음. 안전 판정·122·119 안내는 가리지 않음
+- 로그인 토큰이 없으면 `index.html` → `try.html`(app.js boot), 로그인은 `index.html?login=1`. 로그인 화면에 「가입 없이 체험하기」 링크. sitemap·telemetry 페이지 목록에 try.html
+- 체험은 `/v1/demo/*` 만 호출(noAuth). 백엔드 backend-go-fishing `macmini` 6896859 먼저 배포
+- 시험: `node --test` 83 통과(신규 `test/try.test.mjs` 5개, seo 공개 페이지에 try.html). 기존 실패 2건(about.html 계층·telemetry 순서)은 작업 전과 같음. 헤드리스 Chrome 390px + 로컬 백엔드로 추천 → 2순위 잠금 → 1순위 브리핑 → 잠긴 섹션 → 다른 포인트 서버 잠금 확인, 가로 넘침 없음
+- 운영: Pages 빌드 성공, 공개 try.html 200·app.js 이동 코드 반영 확인. 운영 화면을 브라우저로 끝까지 눌러 보지는 않음
+
 ## 이번 작업: 검색 로봇의 오류 보고·방문 기록 제외 (브랜치 `jaegyunkim/bot-error-filter`, v1.32.0 / 서비스 워커 v104)
 
 - 배경: Googlebot·Google-InspectionTool·Yeti가 화면을 그리다 리소스를 덜 불러오면 `/v1/client-errors`로 보고해 Slack 알림이 옴(실제 사용자 문제 아님, 라이브 리소스 전부 200)
