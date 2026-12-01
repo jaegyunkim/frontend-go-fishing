@@ -18,7 +18,11 @@
 .origin-now{margin:0 0 12px;border-left:4px solid var(--acc);padding:4px 0 4px 12px;font-size:15px;color:var(--sub)}
 .origin-now b{color:var(--ink)}
 .origin-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.origin-btns .ghost{min-height:48px;border-radius:14px;font-weight:700;cursor:pointer}
+/* 출발지 입력·현재 위치 버튼: 앱 공통 행동 버튼(.act)과 같은 색·모양 */
+.origin-btns .ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:8px 12px;border-radius:14px;border:1.5px solid var(--acc);background:var(--accSoft);color:var(--accInk);font-size:15px;font-weight:700;box-shadow:0 2px 6px rgba(8,145,178,.15);cursor:pointer;transition:transform .12s,box-shadow .12s,background .12s;-webkit-tap-highlight-color:transparent}
+.origin-btns .ghost:hover{background:#d2f0f8;box-shadow:0 4px 12px rgba(8,145,178,.22)}
+.origin-btns .ghost:active{transform:scale(.96);box-shadow:0 1px 3px rgba(8,145,178,.2)}
+.origin-btns .ghost:disabled{opacity:.55;cursor:default;transform:none}
 .try-add{width:100%;margin-top:10px;min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px dashed var(--accLine);border-radius:14px;background:#fff;color:var(--accInk);font-size:14.5px;font-weight:700;cursor:pointer}
 .lock-tag{font-size:11.5px;font-weight:800;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:999px;padding:1px 8px;white-space:nowrap}
 .pick-hint{margin:8px 0 0;font-size:12.5px;color:var(--sub)}
