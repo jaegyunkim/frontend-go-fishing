@@ -799,6 +799,8 @@ let ending = false;
 function endSession(msg, ok = false, reason = 'logout') {
   if (ending) return; ending = true;
   logout(reason); timer?.stop(); timer = null; toast(''); usageText = ''; usage = {}; welcomeEl = null; applyTokenLock();
+  // 직접 로그아웃(로그아웃 버튼·AI 잠금 화면·비밀번호 변경 취소)은 체험 화면으로. 시간 만료·자동 로그아웃은 안내 창을 보여 주려고 로그인 화면에 머문다
+  if (reason === 'logout') { location.replace('try.html?logout=1'); return; }
   chat.innerHTML = ''; $('#brief').innerHTML = BRIEF_EMPTY; slots = {}; renderChips();
   showLogin(msg, ok); ending = false;
 }

@@ -507,3 +507,6 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .about-nav a:focus-visible{outline:3px solid #0891b2;outline-offset:3px}
 /* ==== 가입 없이 체험 링크(로그인 화면) v1.33.0 ==== */
 .login-card a.try-link,.login-card a.try-link:visited{display:flex;align-items:center;justify-content:center;min-height:46px;margin-top:12px;border:1.5px solid var(--accLine);border-radius:14px;background:var(--accSoft);font-size:14.5px;font-weight:800;color:var(--accInk);text-decoration:none}
+/* ==== 모바일 폭 통일 v1.33.0: 로그인·이용 신청·소개·서버 설정 화면도 체험 화면(.app 480px 단)과 같은 폭·테두리 ==== */
+.login-view,.about-view{max-width:480px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.login-card,.about-card{max-width:none}

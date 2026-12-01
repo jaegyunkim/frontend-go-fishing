@@ -75,7 +75,7 @@
 
       <section class="try-foot">
         <p>공식 발표·관측과 공개 자료를 정리한 참고 정보예요. 조과·안전·출입을 보장하지 않아요. 체험에서는 AI를 쓰지 않고 공공데이터로만 답해요.</p>
-        <p><a href="about.html">어디물어 소개</a> · <a href="register.html">베타 테스트 신청</a> · <a href="index.html?login=1">이미 계정이 있어요 · 로그인</a></p>
+        <p><button type="button" id="btnOpinion" class="try-op-link">💬 의견 보내기</button> · <a href="register.html">베타 테스트 신청</a> · <a href="index.html?login=1">이미 계정이 있어요 · 로그인</a></p>
       </section>
     </main>
   </div>
@@ -85,6 +85,20 @@
     <p class="sheet-note">동네나 도로명으로 찾아 주세요. 정확한 주소는 저장하지 않고 시·군·구·동 이름까지만 써요.</p>
     <div id="postcodeBox" class="postcode-box"></div>
     <p id="addrMsg" class="sheet-msg" role="alert"></p>
+  </dialog>
+
+  <dialog id="opinionDialog" class="sheet" aria-labelledby="opinionTitle">
+    <form id="opinionForm" autocomplete="off">
+      <div class="sheet-head"><h3 id="opinionTitle">의견 보내기</h3><button type="button" id="opinionClose" class="ghost small">닫기</button></div>
+      <p class="sheet-note">어디물어를 체험해 보니 어떠셨나요? 좋았던 점, 불편했던 점, 바라는 점을 편하게 남겨 주세요. 가입하지 않아도 보낼 수 있어요.</p>
+      <div class="op-stars" role="radiogroup" aria-label="만족도(선택)"><span class="op-stars-label">만족도 <small>(선택)</small></span>
+        <div class="op-star-row"><button type="button" class="op-star" data-v="1" role="radio" aria-checked="false" aria-label="1점">★</button><button type="button" class="op-star" data-v="2" role="radio" aria-checked="false" aria-label="2점">★</button><button type="button" class="op-star" data-v="3" role="radio" aria-checked="false" aria-label="3점">★</button><button type="button" class="op-star" data-v="4" role="radio" aria-checked="false" aria-label="4점">★</button><button type="button" class="op-star" data-v="5" role="radio" aria-checked="false" aria-label="5점">★</button></div></div>
+      <label class="op-label" for="opinionText">의견 <span id="opinionCount">0/500</span></label>
+      <textarea id="opinionText" maxlength="500" rows="5" placeholder="예) 우리 동네 가까운 방파제도 추천해 주면 좋겠어요."></textarea>
+      <p class="sheet-note">비밀번호·집 주소 같은 개인정보는 적지 말아 주세요. 하루 5번까지 보낼 수 있어요.</p>
+      <p id="opinionMsg" class="sheet-msg" role="alert"></p>
+      <button type="submit" id="opinionSend" class="try-cta op-submit">의견 보내기</button>
+    </form>
   </dialog>
 
   <dialog id="betaDialog" class="sheet" aria-labelledby="betaTitle">

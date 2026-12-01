@@ -308,6 +308,28 @@ function renderBriefing(b) {
   $('#brief').querySelectorAll('[data-lock]').forEach(x => x.onclick = () => openBeta(`'${x.dataset.lock}'부터는 베타 계정으로 볼 수 있어요. 신청하면 이 포인트의 가는 길·주변 정보까지 이어서 볼 수 있어요.`));
 }
 
+// ---------- 의견 보내기(가입 없이): 별점(선택)+500자, 아이디 대신 서버가 접속 IP 의 해시 구분값으로 저장, 하루 5번 ----------
+let rating = null;
+function setRating(v) { rating = rating === v ? null : v; document.querySelectorAll('#opinionDialog .op-star').forEach(b => { const n = Number(b.dataset.v); b.classList.toggle('on', !!rating && n <= rating); b.setAttribute('aria-checked', String(n === rating)); }); }
+document.querySelectorAll('#opinionDialog .op-star').forEach(b => b.onclick = () => setRating(Number(b.dataset.v)));
+$('#btnOpinion').onclick = () => { $('#opinionMsg').textContent = ''; const d = $('#opinionDialog'); if (!d.open) d.showModal(); };
+$('#opinionClose').onclick = () => $('#opinionDialog').close();
+$('#opinionText').addEventListener('input', () => { $('#opinionCount').textContent = `${$('#opinionText').value.length}/500`; });
+$('#opinionForm').onsubmit = async e => {
+  e.preventDefault(); const text = $('#opinionText').value.trim(), m = $('#opinionMsg');
+  if (!text) { m.textContent = '의견을 한 줄이라도 적어 주세요.'; return; }
+  $('#opinionSend').disabled = true; m.textContent = '';
+  try {
+    await api('/v1/demo/opinion', { method: 'POST', noAuth: true, timeoutMs: 15000, body: JSON.stringify({ rating, text }) });
+    $('#opinionText').value = ''; $('#opinionCount').textContent = '0/500'; rating = null; setRating(null); $('#opinionDialog').close();
+    toast('소중한 의견 감사합니다! 더 나은 어디물어로 보답할게요.');
+  } catch (err) { m.textContent = err.status === 429 || err.status === 400 || err.friendly ? err.message : '의견을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.'; }
+  finally { $('#opinionSend').disabled = false; }
+};
+
+// 로그인 화면에서 직접 로그아웃하고 온 경우: 한 번 알려 주고 주소에서 표시를 지운다(새로 고침해도 다시 뜨지 않게)
+if (new URLSearchParams(location.search).has('logout')) { history.replaceState(null, '', location.pathname); setTimeout(() => toast('로그아웃했어요. 다시 쓰려면 오른쪽 위 로그인을 눌러 주세요.', 4500), 300); }
+
 // ---------- 시작 ----------
 drawLeft();
 if (origin?.label) { $('#originNow').innerHTML = `<b>${esc(origin.label)}</b> <span>에서 출발해요</span>`; startChat(); }

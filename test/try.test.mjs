@@ -86,3 +86,25 @@ test('물어보기 창 안의 잠긴 버튼·카드는 안내 창 없이 신청 
   assert.equal((chatPart.match(/lock \? goRegister\(\) : send\(/g) || []).length, 2, '대표 포인트 행·추천 카드');
   assert.doesNotMatch(chatPart.replace(/case 'beta_lock'[\s\S]*?break;/, ''), /openBeta\(/, '잠긴 버튼에서 안내 창을 열지 않음');
 });
+
+test('체험 바닥글: 어디물어 소개 대신 의견 보내기(가입 없이 /v1/demo/opinion)', () => {
+  const h = read('try.html'), js = read('try.js');
+  const foot = h.slice(h.indexOf('class="try-foot"'), h.indexOf('</section>', h.indexOf('class="try-foot"')));
+  assert.doesNotMatch(foot, /about\.html/);
+  assert.match(foot, /id="btnOpinion"[^>]*>💬 의견 보내기/);
+  assert.match(h, /<dialog id="opinionDialog"/);
+  assert.match(js, /api\('\/v1\/demo\/opinion', \{ method: 'POST', noAuth: true/);
+});
+
+test('직접 로그아웃하면 체험 화면으로, 만료·자동 로그아웃은 로그인 화면 안내 유지', () => {
+  const app = read('app.js');
+  assert.match(app, /if \(reason === 'logout'\) \{ location\.replace\('try\.html\?logout=1'\); return; \}/);
+  assert.match(read('auth.js'), /\/v1\/auth\/logout', \{ method: 'POST', keepalive: true/);
+  assert.match(read('try.js'), /has\('logout'\)/);
+});
+
+test('모바일 폭 통일: 로그인·신청·소개 화면도 체험 화면과 같은 480px 단', () => {
+  const css = read('style.css');
+  assert.match(css, /max-width:480px/);
+  assert.match(css, /\.login-view,\.about-view\{max-width:480px;margin:0 auto/);
+});
