@@ -41,6 +41,8 @@ let lastList = { kind: null, ids: [] };
 let sending = false;
 
 // ---------- 베타 안내 ----------
+/** 베타 사용자 신청 페이지로 이동(물어보기 창의 잠긴 버튼·카드, 입력창, 보내기 버튼) */
+const goRegister = () => { location.href = 'register.html'; };
 function openBeta(reason) { $('#betaReason').textContent = reason; const d = $('#betaDialog'); if (!d.open) d.showModal(); }
 $('#betaClose').onclick = () => $('#betaDialog').close();
 $('#btnMoreOrigin').onclick = () => openBeta('체험에서는 출발지를 1곳만 쓸 수 있어요. 베타 계정이 있으면 자주 출발하는 곳을 5곳까지 저장해 두고 골라 쓸 수 있어요.');
@@ -142,7 +144,6 @@ async function send(text, extra = {}) {
   } finally { sending = false; }
 }
 // 체험에서는 직접 입력을 막는다(입력창 비활성). 보내기(엔터) 버튼이나 입력창을 누르면 베타 사용자 신청 페이지로
-const goRegister = () => { location.href = 'register.html'; };
 $('#composer').addEventListener('submit', e => { e.preventDefault(); goRegister(); });
 $('#composer .composer-field').addEventListener('click', goRegister);
 
@@ -160,7 +161,7 @@ function renderMessage(m) {
       const h = m.data;
       const el = node(`<h3>⏳ 예보 신뢰 범위 밖이에요</h3><div class="hz-text">${esc(h.text)}</div><div class="hz-ask">이렇게 다시 물어보세요</div><div class="actions hz-actions"></div>`, 'card horizon');
       const box = el.querySelector('.hz-actions');
-      for (const x of h.suggestions ?? []) { const b = document.createElement('button'); b.type = 'button'; b.className = 'act locked'; b.innerHTML = actBtn(x.label, '🔒', '') + LOCK_TAG; b.onclick = () => openBeta(ASK_LOCK(x.label)); box.appendChild(b); }
+      for (const x of h.suggestions ?? []) { const b = document.createElement('button'); b.type = 'button'; b.className = 'act locked'; b.innerHTML = actBtn(x.label, '🔒', '') + LOCK_TAG; b.onclick = goRegister; box.appendChild(b); }
       break;
     }
     case 'actions': {
@@ -172,7 +173,7 @@ function renderMessage(m) {
         el.innerHTML = isOrigin ? actBtn('출발지 바꾸기', '📍') : actBtn(b.label, lock ? '🔒' : '💬', lock ? '' : '›') + (lock ? LOCK_TAG : '');
         el.onclick = () => {
           if (isOrigin) return $('#btnAddr').scrollIntoView({ behavior: 'smooth', block: 'center' });
-          if (lock) return openBeta(lock);
+          if (lock) return goRegister(); // 물어보기 창 안의 잠긴 버튼은 안내 창 없이 바로 베타 사용자 신청 페이지로
           d.querySelectorAll('.act').forEach(x => x.classList.toggle('picked', x === el)); d.classList.add('used'); d.classList.remove('fresh');
           send(b.message, b.pointId ? { pointId: b.pointId, date: b.date } : {});
         };
@@ -186,7 +187,7 @@ function renderMessage(m) {
         return `<div class="prow${lock ? ' locked' : ''}" data-id="${esc(r.id)}" data-name="${esc(r.name)}" data-msg="${r.no}번 안내해줘"><div class="t"><span>${r.no}. ${esc(r.name)}</span><span class="sub">${esc(r.district)}</span></div>
         <div class="d">${esc(r.species)}</div><div class="c">${esc(r.cautions)}</div>${lock ? tapCta('베타 계정으로 보기', '🔒') : tapCta('이 포인트 브리핑 보기')}</div>`; }).join('');
       const el = node(`<h3>${esc(m.region)} 대표 포인트</h3>${tapHint(briefedToday() ? '체험에서 본 포인트 외에는 베타 계정으로 볼 수 있어요' : '체험에서는 포인트 1곳의 브리핑을 볼 수 있어요')}<div class="ptable">${rows}</div>`);
-      el.querySelectorAll('.prow').forEach(p => p.onclick = () => { const lock = lockReason(p.dataset.id, p.dataset.name); return lock ? openBeta(lock) : send(p.dataset.msg, { pointId: p.dataset.id }); });
+      el.querySelectorAll('.prow').forEach(p => p.onclick = () => { const lock = lockReason(p.dataset.id, p.dataset.name); return lock ? goRegister() : send(p.dataset.msg, { pointId: p.dataset.id }); });
       tappable(el, '.prow', p => `${p.dataset.name} 브리핑 보기`);
       break;
     }
@@ -209,7 +210,7 @@ function renderMessage(m) {
         ${i.safety.reasons.length ? `<ul class="warn-list">${i.safety.reasons.map(r => `<li>${esc(r.text)}</li>`).join('')}</ul>` : ''}${lock ? tapCta('베타 계정으로 보기', '🔒') : tapCta('브리핑 보기')}</div>`; }).join('');
       const blocked = m.data.blocked?.length ? `<details class="blocked"><summary>🚫 안전 기준으로 제외된 지점 ${m.data.blocked.length}곳</summary><ul class="blk-list">${m.data.blocked.map(b => `<li><span>${esc(b.name)}</span><b>${esc(b.reason ?? '')}</b></li>`).join('')}</ul></details>` : '';
       const el = node(`<h3>${esc(m.data.date)} 추천 TOP ${m.data.items.length}</h3><div class="sub">${esc(m.data.tier?.badge ?? '')} · 체험에서는 이동시간 없이 바다 상태·공식 지수로 정렬해요</div><div class="top3">${items}</div>${blocked}${SAFETY_NOTE}`);
-      el.querySelectorAll('.item').forEach(p => p.onclick = () => { const lock = lockReason(p.dataset.id, p.dataset.name, Number(p.dataset.rank)); return lock ? openBeta(lock) : send(p.dataset.msg, { pointId: p.dataset.id }); });
+      el.querySelectorAll('.item').forEach(p => p.onclick = () => { const lock = lockReason(p.dataset.id, p.dataset.name, Number(p.dataset.rank)); return lock ? goRegister() : send(p.dataset.msg, { pointId: p.dataset.id }); });
       tappable(el, '.top3 .item', p => `${p.dataset.name} 브리핑 보기`);
       break;
     }

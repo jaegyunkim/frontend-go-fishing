@@ -75,6 +75,14 @@ test("질문 버튼은 '오늘 추천해줘'만 열림, 나머지 질문 버튼�
   const js = read('try.js');
   assert.match(js, /const OPEN_ASK = '오늘 추천해줘'/);
   assert.match(js, /b\.message === OPEN_ASK \|\| isPick\(b\) \? actionLock\(b\) : ASK_LOCK\(b\.label\)/);
-  assert.match(js, /b\.onclick = \(\) => openBeta\(ASK_LOCK\(x\.label\)\)/);
+  assert.match(js, /b\.onclick = goRegister; box\.appendChild\(b\)/);
   assert.match(js, /\{ label: '오늘 가까운 바다 추천해줘', message: '오늘 추천해줘' \}/);
+});
+
+test('물어보기 창 안의 잠긴 버튼·카드는 안내 창 없이 신청 페이지로 바로 이동', () => {
+  const js = read('try.js');
+  const chatPart = js.slice(js.indexOf('function renderMessage'), js.indexOf('function relockLists'));
+  assert.match(chatPart, /if \(lock\) return goRegister\(\)/);
+  assert.equal((chatPart.match(/lock \? goRegister\(\) : send\(/g) || []).length, 2, '대표 포인트 행·추천 카드');
+  assert.doesNotMatch(chatPart.replace(/case 'beta_lock'[\s\S]*?break;/, ''), /openBeta\(/, '잠긴 버튼에서 안내 창을 열지 않음');
 });
