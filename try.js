@@ -83,10 +83,12 @@ function startChat(changed = false) {
   renderMessage({ type: 'actions', buttons: [{ label: '오늘 가까운 바다 추천해줘', message: '오늘 추천해줘' }, { label: '내일 추천해줘', message: '내일 추천해줘' }, { label: '대표 포인트 알려줘', message: '대표 포인트 알려줘' }, { label: '이번주 토요일 바다 날씨', message: '이번주 토요일 바다 날씨 알려줘' }] });
 }
 let locating = false;
+// 체험에서는 현재 위치 조회를 쓰지 않는다(버튼 비활성). 출발지는 주소로 찾기로만 정한다
 $('#btnGps').onclick = () => {
+  if ($('#btnGps').hasAttribute('disabled') && !locating) return toast('체험에서는 주소로 찾기로 출발지를 정해 주세요');
   if (!navigator.geolocation) return toast('이 기기에서는 위치를 쓸 수 없어요. 주소로 찾아 주세요');
   if (locating) return; locating = true; $('#btnGps').disabled = true; $('#originNow').textContent = '현재 위치를 찾는 중이에요…';
-  const done = () => { locating = false; $('#btnGps').disabled = false; };
+  const done = () => { locating = false; };
   navigator.geolocation.getCurrentPosition(async p => {
     const lat = p.coords.latitude.toFixed(4), lon = p.coords.longitude.toFixed(4);
     try {

@@ -108,3 +108,10 @@ test('모바일 폭 통일: 로그인·신청·소개 화면도 체험 화면과
   assert.match(css, /max-width:480px/);
   assert.match(css, /\.login-view,\.about-view\{max-width:480px;margin:0 auto/);
 });
+
+test('체험: 현재 위치로 버튼은 비활성, 출발지는 주소로 찾기로', () => {
+  const h = read('try.html'), js = read('try.js');
+  assert.match(h, /<button type="button" id="btnGps" class="ghost" disabled[^>]*>/);
+  assert.match(h, /id="btnAddr"/);
+  assert.doesNotMatch(js, /\$\('#btnGps'\)\.disabled = false/);
+});
