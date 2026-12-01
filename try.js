@@ -114,7 +114,7 @@ async function ask(message, extra = {}) {
     drawLeft(r.limit);
     return r.messages ?? [];
   } catch (e) {
-    if (e.code === 'DEMO_LIMIT') { drawLeft({ max: store.get('gofishing.demoLeft')?.max ?? 20, left: 0 }); openBeta(e.message); }
+    if (e.code === 'DEMO_LIMIT') { drawLeft({ max: store.get('gofishing.demoLeft')?.max ?? 10, left: 0 }); openBeta(e.message); }
     throw e;
   } finally { sending = false; }
 }
