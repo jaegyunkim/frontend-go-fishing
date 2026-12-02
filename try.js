@@ -2,8 +2,8 @@
 // 서버(POST /v1/demo/chat)는 AI(MonoGPT·Jev)를 부르지 않고 규칙으로만 답하며, 브리핑은 바다·물때·해와 달까지만 보낸다.
 // 그 뒤 섹션(부이·포인트 정보·지도·가는 길·주변·응급실·안전 체크)은 제목만 보여 주고 베타 신청으로 안내한다(서버가 자료를 만들지 않음).
 // 두 번째 브리핑·두 번째 포인트·두 번째 출발지는 베타 안내 창을 연다. 로그인 토큰은 쓰지 않는다.
-import { api } from './auth.js?v=1.34.1';
-import { SAFETY_NOTE } from './guide.js?v=1.34.1';
+import { api } from './auth.js?v=1.34.2';
+import { SAFETY_NOTE } from './guide.js?v=1.34.2';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

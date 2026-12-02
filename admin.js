@@ -1,9 +1,9 @@
-import { sortNewest, sortUsers } from './sort-newest.js?v=1.34.1';
-import { approvalMailto } from './approval-email.js?v=1.34.1';
+import { sortNewest, sortUsers } from './sort-newest.js?v=1.34.2';
+import { approvalMailto } from './approval-email.js?v=1.34.2';
 // 오늘의낚시 관리자 화면: 계정·세션·사용량·대화 로그·로그인/작업 기록. 관리자 계정으로 로그인한 탭에서만 동작.
-import { state, api, health, startTimer, syncExpiry, setOnAuthLost, logout } from './auth.js?v=1.34.1';
-import { visitsHtml } from './admin-visits.js?v=1.34.1';
-import { resendPath, resendName, canResend, resendConfirmText, resendErrorText, GENERATE_LABEL, userForRequest, canGenerateOnRequest } from './resend-temp.js?v=1.34.1';
+import { state, api, health, startTimer, syncExpiry, setOnAuthLost, logout } from './auth.js?v=1.34.2';
+import { visitsHtml } from './admin-visits.js?v=1.34.2';
+import { resendPath, resendName, canResend, resendConfirmText, resendErrorText, GENERATE_LABEL, userForRequest, canGenerateOnRequest } from './resend-temp.js?v=1.34.2';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dt = v => v ? new Date(v).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '-';
@@ -132,7 +132,7 @@ const views = {
       <td class="num">${n(u.today.messages)}/${n(u.limits.dailyMessages)}${u.today.blocked ? `<br><span class="sub">거절 ${u.today.blocked}</span>` : ''}<br><button class="mini-btn" data-detail="questions" data-id="${u.id}" data-login="${esc(u.loginId)}">질문</button></td><td class="num">${n(u.today.tokens)}/${n(u.limits.dailyTokens)}<br><button class="mini-btn" data-detail="usage" data-id="${u.id}" data-login="${esc(u.loginId)}">토큰</button></td>
       <td class="num">${n(u.today.sessions)}<br><span class="sub">${u.role === "user" ? `24시간 ${n(u.logins24h ?? 0)}/${n(u.limits.dailySessions)}회` : "제한 없음"}</span></td><td>${u.limits.sessionMinutes}분 · 질문 ${u.limits.sessionMessages}</td><td>${esc(devPlat(u.device))}<br>${esc(devBrowser(u.device))}<br>${dt(u.lastLoginAt)}${u.nextLoginAt?`<br><span class="sub">재이용 ${dt(u.nextLoginAt)}</span>`:""}<br><button class="mini-btn" data-detail="logins" data-id="${u.id}" data-login="${esc(u.loginId)}">위치</button></td>
       <td><div class="acts" data-id="${u.id}" data-login="${esc(u.loginId)}"><button data-a="limits">한도</button><button data-a="role">권한</button><button data-a="reset">비번 초기화</button>${u.lockedUntil ? '<button data-a="unlock">잠금 해제</button>' : ''}
-        <button data-a="toggle" class="${u.status === 'active' ? 'danger' : ''}">${u.status === 'active' ? '중지' : '재개'}</button><button data-a="chats">대화</button></div></td></tr>`).join('')}</table></div>`;
+        <button data-a="toggle" class="${u.status === 'active' ? 'danger' : ''}">${u.status === 'active' ? '중지' : '재개'}</button><button data-a="chats">대화</button><button data-a="purge" class="danger">개인정보 삭제</button></div></td></tr>`).join('')}</table></div>`;
     view.querySelectorAll('[data-detail]').forEach(b => b.onclick = () => go(b.dataset.detail === 'opinions' ? 'opinions' : 'user_' + b.dataset.detail, { user: b.dataset.id, label: b.dataset.login }));
     $('#add').onclick = async () => {
       const r = await dialog(`<h2>계정 발급</h2><label>아이디 (베타 테스터는 이메일, 관리자·내부 테스터는 영문 아이디도 가능)<input name="loginId" required maxlength="254"></label><label>이름<input name="displayName" required maxlength="40"></label>
@@ -174,6 +174,15 @@ const views = {
           if (off && !confirm(`${login} 계정을 중지할까요? 접속 중인 세션도 즉시 종료돼요.`)) return;
           await patch({ status: off ? 'disabled' : 'active' }); note(`${login}: ${off ? '중지' : '재개'}`);
         } else if (b.dataset.a === 'chats') return go('chats', { user: id, label: login });
+        else if (b.dataset.a === 'purge') {
+          // 삭제 요청 처리: 계정은 남기고 이용 기록만 지운다. 되돌릴 수 없으니 아이디를 그대로 입력해야 실행
+          const ok = await dialog(`<h2>개인정보 삭제</h2><p class="hint"><b>${esc(login)}</b>의 대화·출발지·의견·로그인 위치·선호·추천 기록을 지워요. 계정(로그인 정보)은 남고, <b>되돌릴 수 없어요.</b> 지운 건수만 작업 기록에 남아요.</p>
+            <label>확인을 위해 아이디를 그대로 입력해 주세요<input name="confirm" required autocomplete="off" maxlength="254"></label>`, fd => String(fd.get('confirm')).trim() === login);
+          if (ok === null) return;
+          if (!ok) return note('아이디가 맞지 않아 지우지 않았어요', true);
+          const r = await api(`/v1/admin/users/${id}/purge-data`, { method: 'POST', body: '{}' });
+          const d = r.deleted; note(`지웠어요: 대화 ${n(d.messages)}건·세션 ${n(d.sessions)}·출발지 ${n(d.origins)}·의견 ${n(d.opinions)}·위치 ${n(d.locations)}·선호 ${n(d.profile)}·추천 기록 ${n(d.audits)}`);
+        }
         views.users();
       } catch (e) { note(e.message, true); }
     });
@@ -305,7 +314,8 @@ const views = {
   },
   // 체험 화면 「주소로 찾기」에서 고른 주소(보관 기간 없음). 구분값은 접속 IP 의 해시(체험·xxxxxxxx), IP 원문은 없음
   async trialAddresses(opt = {}) {
-    const { addresses } = await api('/v1/admin/trial-addresses?limit=1000');
+    const full = !!opt.full;
+    const { addresses } = await api(`/v1/admin/trial-addresses?limit=1000${full ? '&full=1&purpose=view' : ''}`);
     const list = sortNewest(addresses, a => a.createdAt), mode = opt.mode === 'region' ? 'region' : 'list';
     const visitors = new Set(list.map(a => a.visitor)).size;
     const area = a => String(a.coarse ?? '').split(' ').slice(0, 2).join(' ') || '알 수 없음'; // 시·도 + 시·군·구
@@ -315,14 +325,26 @@ const views = {
       ? `<div class="scroll"><table class="tbl"><tr><th>지역(시·도 시·군·구)</th><th class="num">건수</th><th class="num">구분값</th><th>많이 고른 동</th><th>최근</th></tr>
         ${groups.map(([k, g]) => `<tr><td><b>${esc(k)}</b></td><td class="num">${n(g.n)}</td><td class="num">${n(g.visitors.size)}</td><td>${[...g.dongs].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([d, c]) => `${esc(d)} ${n(c)}`).join(' · ')}</td><td>${dt(g.last)}</td></tr>`).join('')}</table></div>`
       : `<div class="scroll"><table class="tbl"><tr><th>시각</th><th>구분값</th><th>조회 출발지</th><th>도로명·지번</th><th>우편번호·건물명</th><th>검색어</th></tr>
-        ${list.map(a => `<tr><td>${dt(a.createdAt)}</td><td>${esc(a.visitor)}</td><td>${esc(a.coarse)}</td><td>${esc(a.roadAddress ?? '-')}${a.jibunAddress ? `<br><span class="sub">${esc(a.jibunAddress)}</span>` : ''}</td><td>${esc(a.zonecode ?? '-')}${a.buildingName ? ` · ${esc(a.buildingName)}` : ''}</td><td>${esc(a.query ?? '-')}</td></tr>`).join('')}</table></div>`;
-    view.innerHTML = `<div class="tool"><h2>체험 주소(최근 1000)</h2><div class="acts"><button data-mode="list" class="${mode === 'list' ? 'on' : ''}">목록</button><button data-mode="region" class="${mode === 'region' ? 'on' : ''}">지역별</button><button id="taCsv"${list.length ? '' : ' disabled'}>CSV 내려받기</button></div></div>
-    <p class="sub">가입 없이 체험 화면에서 「주소로 찾기」로 고른 주소예요. 구분값은 접속 IP 를 해시한 값이라 같은 사람(같은 IP)이면 같은 값이고, IP 원문은 저장하지 않아요.</p>
+        ${list.map(a => `<tr><td>${dt(a.createdAt)}</td><td>${esc(a.visitor)}</td><td>${esc(a.coarse)}</td><td>${esc(a.roadAddress ?? '-')}${a.jibunAddress ? `<br><span class="sub">${esc(a.jibunAddress)}</span>` : ''}</td><td>${esc(a.zonecode ?? '-')}${a.buildingName ? ` · ${esc(a.buildingName)}` : ''}</td><td>${esc(a.query ?? '-')}<br><button class="mini-btn" data-purge="${esc(a.visitor)}">이 구분값 기록 삭제</button></td></tr>`).join('')}</table></div>`;
+    view.innerHTML = `<div class="tool"><h2>체험 주소(최근 1000)</h2><div class="acts"><button data-mode="list" class="${mode === 'list' ? 'on' : ''}">목록</button><button data-mode="region" class="${mode === 'region' ? 'on' : ''}">지역별</button><button id="taFull" class="${full ? 'on' : ''}">${full ? '가려서 보기' : '전체 주소 보기'}</button><button id="taCsv"${list.length ? '' : ' disabled'}>CSV 내려받기</button></div></div>
+    <p class="sub">가입 없이 체험 화면에서 「주소로 찾기」로 고른 주소예요. 구분값은 접속 IP 를 해시한 값이라 같은 사람(같은 IP)이면 같은 값이고, IP 원문은 저장하지 않아요. ${full ? '<b>전체 주소를 보고 있어요(작업 기록에 남아요).</b>' : '집 주소일 수 있어 번지·건물명·우편번호 뒷자리는 가려서 보여 드려요.'}</p>
     <div class="card"><p class="sub">${n(list.length)}건 · 구분값 ${n(visitors)}개 · 지역 ${n(groups.length)}곳${top ? ` · 많이 찾은 지역 ${top}` : ''}</p></div>
     ${list.length ? table : '<div class="card"><p class="sub">아직 저장된 체험 주소가 없어요.</p></div>'}`;
-    view.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => go('trialAddresses', { mode: b.dataset.mode }));
-    const csv = $('#taCsv'); if (csv) csv.onclick = () => downloadCsv(`체험주소-${new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10)}.csv`,
-      ['시각', '구분값', '조회 출발지', '도로명', '지번', '우편번호', '건물명', '검색어'], list.map(a => [new Date(a.createdAt).toISOString(), a.visitor, a.coarse, a.roadAddress, a.jibunAddress, a.zonecode, a.buildingName, a.query]));
+    view.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => go('trialAddresses', { mode: b.dataset.mode, full }));
+    const askFull = what => dialog(`<h2>${what}</h2><p class="hint">집 주소일 수 있는 전체 주소(번지·건물명·우편번호)를 열어요. 연 사람과 시각이 작업 기록에 남아요. 꼭 필요할 때만 열어 주세요.</p>`, () => true);
+    $('#taFull').onclick = async () => { if (full) return go('trialAddresses', { mode }); if (await askFull('전체 주소 보기')) go('trialAddresses', { mode, full: true }); };
+    const csv = $('#taCsv'); if (csv) csv.onclick = async () => {
+      if (!(await askFull('CSV 내려받기(전체 주소)'))) return;
+      const all = sortNewest((await api('/v1/admin/trial-addresses?limit=1000&full=1&purpose=csv')).addresses, a => a.createdAt);
+      downloadCsv(`체험주소-${new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10)}.csv`,
+        ['시각', '구분값', '조회 출발지', '도로명', '지번', '우편번호', '건물명', '검색어'], all.map(a => [new Date(a.createdAt).toISOString(), a.visitor, a.coarse, a.roadAddress, a.jibunAddress, a.zonecode, a.buildingName, a.query]));
+    };
+    view.querySelectorAll('[data-purge]').forEach(b => b.onclick = async () => {
+      const v = b.dataset.purge;
+      if (!(await dialog(`<h2>체험 기록 삭제</h2><p class="hint"><b>${esc(v)}</b>의 체험 주소·체험 의견·체험 사용량을 모두 지워요. <b>되돌릴 수 없어요.</b> 지운 건수만 작업 기록에 남아요.</p>`, () => true))) return;
+      try { const r = await api('/v1/admin/trial-visitors/purge', { method: 'POST', body: JSON.stringify({ visitor: v }) }); note(`지웠어요: 주소 ${n(r.deleted.addresses)}건·의견 ${n(r.deleted.opinions)}건`); go('trialAddresses', { mode, full }); }
+      catch (e) { note(e.message, true); }
+    });
   },
   // 체험 → 이용 신청 전환(같은 날 같은 사람을 접속 구분값으로 이어서 셈). 앞 단계 대비·체험 방문 대비 비율
   async funnel(opt = {}) {
