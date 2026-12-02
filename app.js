@@ -5,14 +5,14 @@ const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const won = n => n == null ? '-' : `${Math.round(n).toLocaleString('ko-KR')}원`;
 const GATE = { PASS: '안전 양호', PASS_WITH_CAUTION: '조건부 주의', REVIEW_REQUIRED: '현장 확인', HARD_BLOCK: '출조 자제' };
 const badge = g => g ? `<span class="badge b-${esc(g)}">${esc(GATE[g] ?? g)}</span>` : '';
-import { sortNewest } from './sort-newest.js?v=1.34.2';
-import { SAFETY_NOTE, helpHtml } from './guide.js?v=1.34.2';
+import { sortNewest } from './sort-newest.js?v=1.34.4';
+import { SAFETY_NOTE, helpHtml } from './guide.js?v=1.34.4';
 // 안전 안내·도움말을 로그인 화면과 설정 창에 채운다(문구는 guide.js 한 곳에서 관리).
 document.querySelectorAll('[data-safety]').forEach(el => { el.innerHTML = SAFETY_NOTE; });
 document.querySelectorAll('[data-help]').forEach(el => { el.innerHTML = helpHtml(); });
 
 // ---- 설정·인증(auth.js) ----
-import { state, setApi, api, health, login, logout, startTimer, syncExpiry, saveAuth, setOnAuthLost, setOnMustChange, loadAuthImage, remaining, sessionMinutes, loginQuota, timesKo } from './auth.js?v=1.34.2';
+import { state, setApi, api, health, login, logout, startTimer, syncExpiry, saveAuth, setOnAuthLost, setOnMustChange, loadAuthImage, remaining, sessionMinutes, loginQuota, timesKo } from './auth.js?v=1.34.4';
 let SID = localStorage.getItem('gofishing.session') || (crypto.randomUUID?.() ?? String(Date.now()) + Math.random().toString(16).slice(2));
 localStorage.setItem('gofishing.session', SID);
 const SAVED_ID_KEY = 'gofishing.savedLoginId'; // 아이디 저장(이메일만, 비밀번호는 저장하지 않음)
@@ -503,6 +503,21 @@ $('#btnLogout').onclick = () => {
   d.showModal();
 };
 $('#btnPw').onclick = () => { $('#settings').close(); openPw(false); };
+// 내 기록 지우기(처리방침의 삭제 요청을 스스로): 「삭제」를 입력해야 실행, 내 계정 기록만 지우고 계정은 남김
+$('#btnPurge').onclick = () => { $('#settings').close(); $('#purgeConfirm').value = ''; $('#purgeMsg').textContent = ''; $('#purgeDialog').showModal(); setTimeout(() => $('#purgeConfirm').focus(), 50); };
+$('#purgeCancel').onclick = () => $('#purgeDialog').close();
+$('#purgeForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if ($('#purgeConfirm').value.trim() !== '삭제') { $('#purgeMsg').textContent = "'삭제'를 그대로 입력해 주세요"; return; }
+  $('#purgeOk').disabled = true;
+  try {
+    const r = await api('/v1/me/purge', { method: 'POST', body: JSON.stringify({ confirm: '삭제' }) });
+    $('#purgeDialog').close();
+    chat.innerHTML = ''; $('#brief').innerHTML = BRIEF_EMPTY; slots = {}; renderChips(); origins = []; renderOrigins(); welcome();
+    toast(`내 기록을 지웠어요(대화 ${r.deleted.messages}건·출발지 ${r.deleted.origins}곳·의견 ${r.deleted.opinions}건).`);
+  } catch (err) { $('#purgeMsg').textContent = err.message; }
+  finally { $('#purgeOk').disabled = false; }
+});
 $('#resetSession').onclick = () => { SID = crypto.randomUUID?.() ?? String(Date.now()); localStorage.setItem('gofishing.session', SID); chat.innerHTML = ''; slots = {}; renderChips(); $('#settings').close(); welcome(); };
 
 // ---- 오늘의 추천 말풍선: 내가 찾아본 포인트 중 한 곳을 오늘 예보로 짧게(무작위). 음성은 버튼을 눌렀을 때만 재생. ----
@@ -864,13 +879,19 @@ $('#loginForm').addEventListener('submit', async e => {
   try {
     const pwTyped = $('#loginPw').value;
     setPwVisible(false);
-    const r = await login($('#loginId').value.trim(), pwTyped);
+    const totp = $('#totpField').hidden ? null : $('#loginTotp').value.trim();
+    const r = await login($('#loginId').value.trim(), pwTyped, totp);
+    $('#loginTotp').value = ''; $('#totpField').hidden = true;
     if ($('#rememberId').checked) localStorage.setItem(SAVED_ID_KEY, $('#loginId').value.trim()); else localStorage.removeItem(SAVED_ID_KEY);
     $('#loginPw').value = ''; $('#loginPw').dispatchEvent(new Event('input'));
     loginPwMemo = r.user.mustChangePassword ? pwTyped : '';
     if (r.user.mustChangePassword) openPw(true); else enterApp();
   } catch (err) {
-    if (err.code === 'ACTIVE_SESSION') {
+    if (err.code === 'MFA_REQUIRED' || err.code === 'BAD_TOTP') {
+      // 2단계 인증을 켠 관리자: 비밀번호는 그대로 두고 인증 앱 번호 칸을 연다
+      $('#totpField').hidden = false; $('#loginTotp').value = ''; $('#loginTotp').focus();
+      $('#loginMsg').textContent = err.message;
+    } else if (err.code === 'ACTIVE_SESSION') {
       // 다른 기기 이용 중: 안내창 → 확인 시 로그인되지 않은 상태로 로그인 화면에 머문다
       $('#loginPw').value = ''; $('#loginPw').dispatchEvent(new Event('input')); saveAuth(null);
       $('#activeSessionMsg').textContent = err.message;

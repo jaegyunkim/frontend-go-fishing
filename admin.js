@@ -1,9 +1,9 @@
-import { sortNewest, sortUsers } from './sort-newest.js?v=1.34.2';
-import { approvalMailto } from './approval-email.js?v=1.34.2';
+import { sortNewest, sortUsers } from './sort-newest.js?v=1.34.4';
+import { approvalMailto } from './approval-email.js?v=1.34.4';
 // 오늘의낚시 관리자 화면: 계정·세션·사용량·대화 로그·로그인/작업 기록. 관리자 계정으로 로그인한 탭에서만 동작.
-import { state, api, health, startTimer, syncExpiry, setOnAuthLost, logout } from './auth.js?v=1.34.2';
-import { visitsHtml } from './admin-visits.js?v=1.34.2';
-import { resendPath, resendName, canResend, resendConfirmText, resendErrorText, GENERATE_LABEL, userForRequest, canGenerateOnRequest } from './resend-temp.js?v=1.34.2';
+import { state, api, health, startTimer, syncExpiry, setOnAuthLost, logout } from './auth.js?v=1.34.4';
+import { visitsHtml } from './admin-visits.js?v=1.34.4';
+import { resendPath, resendName, canResend, resendConfirmText, resendErrorText, GENERATE_LABEL, userForRequest, canGenerateOnRequest } from './resend-temp.js?v=1.34.4';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dt = v => v ? new Date(v).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '-';
@@ -360,6 +360,23 @@ const views = {
       ${[...r.daily].reverse().map(d => `<tr><td>${esc(d.day)}</td><td class="num">${n(d.try_view)}</td><td class="num">${n(d.try_ask)}</td><td class="num">${n(d.try_brief)}</td><td class="num">${n(d.try_cta)}</td><td class="num">${n(d.register_done)}</td></tr>`).join('')}</table></div>`;
     view.querySelectorAll('[data-days]').forEach(b => b.onclick = () => go('funnel', { days: b.dataset.days }));
   },
+  // 보안: 관리자 2단계 인증(TOTP). 등록 시작 → 인증 앱에 QR/키 넣기 → 지금 번호로 켜기. 끄려면 지금 번호 확인
+  async security() {
+    const { enabled } = await api('/v1/auth/totp');
+    $('#mfaBanner').hidden = enabled;
+    view.innerHTML = `<div class="tool"><h2>보안 · 2단계 인증</h2></div>
+    <div class="card"><p>상태: ${enabled ? '<span class="pill ok">켜짐</span> 로그인할 때 인증 앱의 6자리 번호를 함께 받아요.' : '<span class="pill bad">꺼짐</span> 비밀번호만으로 로그인돼요.'}</p>
+      <p class="sub">구글 OTP·Microsoft Authenticator 같은 인증 앱을 써요. 휴대폰을 잃어버리면 맥미니에서 <code>node scripts/admin/user.mjs totp-reset &lt;아이디&gt;</code> 로 끈 뒤 다시 등록해요.</p>
+      <div class="acts">${enabled ? '<button id="mfaOff" class="danger">2단계 인증 끄기</button>' : '<button id="mfaOn">2단계 인증 켜기</button>'}</div></div>
+    <div id="mfaSetup"></div>`;
+    const on = $('#mfaOn'), off = $('#mfaOff');
+    if (on) on.onclick = startTotpSetup;
+    if (off) off.onclick = async () => {
+      const code = await dialog('<h2>2단계 인증 끄기</h2><p class="hint">인증 앱의 지금 번호를 넣어야 꺼져요. 끄면 비밀번호만으로 관리자 로그인이 돼요.</p><label>6자리 번호<input name="code" inputmode="numeric" maxlength="6" required autocomplete="one-time-code"></label>', fd => String(fd.get('code')).trim());
+      if (!code) return;
+      try { await api('/v1/auth/totp/disable', { method: 'POST', body: JSON.stringify({ code }) }); note('2단계 인증을 껐어요'); go('security'); } catch (e) { note(e.message, true); }
+    };
+  },
   async actions() {
     const { actions } = await api('/v1/admin/actions');
     view.innerHTML = `<div class="tool"><h2>관리자 작업 기록</h2></div><div class="scroll"><table class="tbl"><tr><th>시각</th><th>관리자</th><th>작업</th><th>대상</th><th>내용</th></tr>
@@ -375,6 +392,24 @@ function downloadCsv(name, head, rows) {
   const cell = v => { let t = v == null ? '' : String(v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
   const blob = new Blob(['\ufeff' + [head, ...rows].map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+/** 2단계 인증 등록: 비밀값은 이 화면에서만 보이고(QR 은 브라우저 안에서 그림) 저장하지 않는다 */
+let qrLoading = null;
+const loadQr = () => window.qrcode ? Promise.resolve() : (qrLoading ??= new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'; s.integrity = 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k'; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => { qrLoading = null; no(new Error('QR 그리기를 불러오지 못했어요. 아래 키를 직접 입력해 주세요')); }; document.head.appendChild(s); }));
+async function startTotpSetup() {
+  const box = $('#mfaSetup');
+  try {
+    const { secret, otpauth } = await api('/v1/auth/totp/setup', { method: 'POST', body: '{}' });
+    box.innerHTML = `<div class="card"><h3>1. 인증 앱에 등록</h3><p class="sub">인증 앱에서 QR 을 찍거나, 휴대폰이면 아래 「인증 앱으로 열기」, 안 되면 키를 직접 입력해 주세요.</p>
+      <div id="mfaQr" class="mfa-qr"></div><p><a class="link-btn" href="${esc(otpauth)}">인증 앱으로 열기</a></p><p class="sub">키(직접 입력용)</p><p class="secret">${esc(secret.replace(/(.{4})/g, '$1 ').trim())}</p>
+      <h3>2. 인증 앱의 지금 번호 입력</h3><form id="mfaForm" class="acts"><input name="code" inputmode="numeric" maxlength="6" required autocomplete="one-time-code" placeholder="123456"><button>켜기</button></form></div>`;
+    loadQr().then(() => { const q = window.qrcode(0, 'M'); q.addData(otpauth); q.make(); $('#mfaQr').innerHTML = q.createSvgTag({ cellSize: 5, margin: 2, scalable: true }); }).catch(e => { $('#mfaQr').textContent = e.message; });
+    $('#mfaForm').onsubmit = async e => {
+      e.preventDefault();
+      try { await api('/v1/auth/totp/enable', { method: 'POST', body: JSON.stringify({ code: new FormData(e.target).get('code') }) }); box.innerHTML = ''; note('2단계 인증을 켰어요. 다음 로그인부터 인증 번호를 함께 넣어 주세요'); go('security'); }
+      catch (err) { note(err.message, true); }
+    };
+  } catch (e) { note(e.message, true); }
 }
 const backBar = title => `<div class="tool"><div class="acts"><button id="backUsers">← 사용자</button></div><h2>${title}</h2></div>`;
 function bindBack() { const b = $('#backUsers'); if (b) b.onclick = () => go('users'); }
@@ -441,5 +476,7 @@ addEventListener('resize', () => { clearTimeout(visitsW); visitsW = setTimeout((
     $('#who').textContent = `${me.user.displayName}(${me.user.loginId}) · 세션 ${me.limits.sessionMinutes}분`;
     startTimer($('#timer'), { onWarn: s => note(`약 ${s}초 뒤 자동 로그아웃돼요`), onExpire: () => { logout('expired'); gone('이용 시간이 끝나 자동 로그아웃됐어요.'); } });
     go('users');
+    api('/v1/auth/totp').then(r => { $('#mfaBanner').hidden = r.enabled; }).catch(() => {});
+    $('#mfaBannerGo').onclick = () => go('security');
   } catch (e) { if (e.status !== 401) gone(e.message, '확인 실패 · 잠시 후 다시 시도해 주세요'); }
 })();

@@ -203,3 +203,8 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .tbl td{border-bottom-color:var(--line)}
 /* 체험 전환 탭 */
 .fn-list{display:flex;flex-direction:column;gap:12px}.fn-head{display:flex;justify-content:space-between;gap:8px;font-size:14px}.fn-bar{width:100%;margin:4px 0 2px}
+/* 관리자 2단계 인증 */
+.mfa-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 12px 0;padding:10px 12px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:13px}
+.mfa-banner button{flex:none;min-height:40px;padding:6px 12px;border-radius:10px;border:0;background:var(--grad);color:#fff;font-weight:700;cursor:pointer}
+.mfa-qr{width:200px;max-width:100%;margin:8px auto;background:#fff}.mfa-qr svg{width:100%;height:auto;display:block}
+#mfaForm input{flex:1;min-height:44px;font-size:18px;letter-spacing:.2em;text-align:center}

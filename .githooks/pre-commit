@@ -1,0 +1,3 @@
+#!/bin/sh
+# 화면 파일을 바꾸고 캐시 버전을 안 올린 커밋을 막는다(scripts/check-version-bump.mjs). 설치: git config core.hooksPath .githooks
+exec node scripts/check-version-bump.mjs

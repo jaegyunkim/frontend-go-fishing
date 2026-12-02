@@ -97,8 +97,8 @@ export async function health() {
     state.api = primary; syncTelemetryBase(); state.authMode = null; return { error: e.message, friendly: !!e.friendly };
   }
 }
-export async function login(loginId, password) {
-  const r = await api('/v1/auth/login', { method: 'POST', body: JSON.stringify({ loginId, password, client: 'pages' }), noAuth: true });
+export async function login(loginId, password, totp = null) {
+  const r = await api('/v1/auth/login', { method: 'POST', body: JSON.stringify({ loginId, password, ...(totp ? { totp } : {}), client: 'pages' }), noAuth: true });
   saveAuth({ token: r.token, expiresAtLocal: Date.now() + r.session.minutes * 60000, minutes: r.session.minutes, user: r.user, logins: r.logins ?? null });
   return r;
 }
