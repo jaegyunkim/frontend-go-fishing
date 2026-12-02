@@ -1,6 +1,6 @@
-# frontend-go-fishing · 어디물어 (모바일 웹)
+# frontend-go-fishing · 오늘의낚시 (모바일 웹)
 
-바다낚시 출조 AI 에이전트 **어디물어**의 모바일 화면입니다. GitHub Pages 로 배포됩니다.
+바다낚시 출조 AI 에이전트 **오늘의낚시**의 모바일 화면입니다. GitHub Pages 로 배포됩니다.
 
 **👉 https://jaegyunkim.github.io/frontend-go-fishing/**
 

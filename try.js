@@ -1,9 +1,9 @@
-// 어디물어 가입 없이 체험(첫 화면): ① 출발지 1곳 → ② 물어보기(대화) → ③ 포인트 1곳 브리핑('해와 달'까지).
+// 오늘의낚시 가입 없이 체험(첫 화면): ① 출발지 1곳 → ② 물어보기(대화) → ③ 포인트 1곳 브리핑('해와 달'까지).
 // 서버(POST /v1/demo/chat)는 AI(MonoGPT·Jev)를 부르지 않고 규칙으로만 답하며, 브리핑은 바다·물때·해와 달까지만 보낸다.
 // 그 뒤 섹션(부이·포인트 정보·지도·가는 길·주변·응급실·안전 체크)은 제목만 보여 주고 베타 신청으로 안내한다(서버가 자료를 만들지 않음).
 // 두 번째 브리핑·두 번째 포인트·두 번째 출발지는 베타 안내 창을 연다. 로그인 토큰은 쓰지 않는다.
-import { api } from './auth.js?v=1.34.0';
-import { SAFETY_NOTE } from './guide.js?v=1.34.0';
+import { api } from './auth.js?v=1.34.1';
+import { SAFETY_NOTE } from './guide.js?v=1.34.1';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -317,7 +317,7 @@ $('#opinionForm').onsubmit = async e => {
   try {
     await api('/v1/demo/opinion', { method: 'POST', noAuth: true, timeoutMs: 15000, body: JSON.stringify({ rating, text }) });
     $('#opinionText').value = ''; $('#opinionCount').textContent = '0/500'; rating = null; setRating(null); $('#opinionDialog').close();
-    toast('소중한 의견 감사합니다! 더 나은 어디물어로 보답할게요.');
+    toast('소중한 의견 감사합니다! 더 나은 오늘의낚시로 보답할게요.');
   } catch (err) { m.textContent = err.status === 429 || err.status === 400 || err.friendly ? err.message : '의견을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.'; }
   finally { $('#opinionSend').disabled = false; }
 };

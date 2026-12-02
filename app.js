@@ -1,18 +1,18 @@
-// 어디물어 모바일 웹(GitHub Pages). 비밀키 없음: 모든 데이터는 backend-go-fishing API 에서 받는다.
+// 오늘의낚시 모바일 웹(GitHub Pages). 비밀키 없음: 모든 데이터는 backend-go-fishing API 에서 받는다.
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const won = n => n == null ? '-' : `${Math.round(n).toLocaleString('ko-KR')}원`;
 const GATE = { PASS: '안전 양호', PASS_WITH_CAUTION: '조건부 주의', REVIEW_REQUIRED: '현장 확인', HARD_BLOCK: '출조 자제' };
 const badge = g => g ? `<span class="badge b-${esc(g)}">${esc(GATE[g] ?? g)}</span>` : '';
-import { sortNewest } from './sort-newest.js?v=1.34.0';
-import { SAFETY_NOTE, helpHtml } from './guide.js?v=1.34.0';
+import { sortNewest } from './sort-newest.js?v=1.34.1';
+import { SAFETY_NOTE, helpHtml } from './guide.js?v=1.34.1';
 // 안전 안내·도움말을 로그인 화면과 설정 창에 채운다(문구는 guide.js 한 곳에서 관리).
 document.querySelectorAll('[data-safety]').forEach(el => { el.innerHTML = SAFETY_NOTE; });
 document.querySelectorAll('[data-help]').forEach(el => { el.innerHTML = helpHtml(); });
 
 // ---- 설정·인증(auth.js) ----
-import { state, setApi, api, health, login, logout, startTimer, syncExpiry, saveAuth, setOnAuthLost, setOnMustChange, loadAuthImage, remaining, sessionMinutes, loginQuota, timesKo } from './auth.js?v=1.34.0';
+import { state, setApi, api, health, login, logout, startTimer, syncExpiry, saveAuth, setOnAuthLost, setOnMustChange, loadAuthImage, remaining, sessionMinutes, loginQuota, timesKo } from './auth.js?v=1.34.1';
 let SID = localStorage.getItem('gofishing.session') || (crypto.randomUUID?.() ?? String(Date.now()) + Math.random().toString(16).slice(2));
 localStorage.setItem('gofishing.session', SID);
 const SAVED_ID_KEY = 'gofishing.savedLoginId'; // 아이디 저장(이메일만, 비밀번호는 저장하지 않음)
@@ -177,7 +177,7 @@ function renderMessage(m) {
 
 // ---- AI 크레딧 소진 잠금: 메인 화면의 모든 입력·버튼을 막고 안내만 보여 준다(관리자는 관리자 페이지 이동 가능) ----
 let aiLocked = false;
-const AI_DEFAULT_MSG = '지금은 AI 이용량이 모두 소진되어 어디물어를 잠시 이용할 수 없어요. 관리자가 확인한 뒤 최대한 빨리 다시 열어 드릴게요. 기다려 주셔서 감사해요.';
+const AI_DEFAULT_MSG = '지금은 AI 이용량이 모두 소진되어 오늘의낚시를 잠시 이용할 수 없어요. 관리자가 확인한 뒤 최대한 빨리 다시 열어 드릴게요. 기다려 주셔서 감사해요.';
 function applyAiLock(ai) {
   if (!ai || ai.available !== false) return;
   aiLocked = true;
@@ -358,7 +358,7 @@ async function send(text, extra = {}) {
   showTab('chat');
   hideOriginTip(); hideTodayTip(); sending = true; const sendBtn = $('#composer button[type=submit]'); if (sendBtn) sendBtn.disabled = true;
   qAnchor = null; const qEl = bubble('user', esc(text));
-  const t = document.createElement('div'); t.className = 'typing'; t.textContent = '어디물어가 공공데이터를 조회하고 있어요…'; chat.appendChild(t); scroll();
+  const t = document.createElement('div'); t.className = 'typing'; t.textContent = '오늘의낚시가 공공데이터를 조회하고 있어요…'; chat.appendChild(t); scroll();
   try {
     const r = await api('/v1/chat', { method: 'POST', body: JSON.stringify({ ...(authed() ? { message: text, client: 'pages', ...(activeOrigin() ? { originLabel: activeOrigin().coarse } : {}) } : { sessionId: SID, message: text, client: 'pages' }), ...extra }) });
     t.remove();
@@ -523,7 +523,7 @@ $('#opinionForm').addEventListener('submit', async e => {
   try {
     await api('/v1/opinions', { method: 'POST', body: JSON.stringify({ rating: opinionRating, text }) });
     $('#opinionText').value = ''; $('#opinionCount').textContent = '0/500'; opinionRating = 1; setOpinionRating(1);
-    resetOpinionMsg(); showTab('chat'); toast('소중한 의견 감사해요! 꼼꼼히 읽고 더 나은 어디물어로 보답할게요. 🙏');
+    resetOpinionMsg(); showTab('chat'); toast('소중한 의견 감사해요! 꼼꼼히 읽고 더 나은 오늘의낚시로 보답할게요. 🙏');
   } catch (err) { m.textContent = err.message || '의견을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.'; }
   finally { btn.disabled = false; }
 });
@@ -672,7 +672,7 @@ async function suggestWeekend() {
   } catch { /* 제안은 부가 기능: 실패해도 대화는 그대로 */ }
 }
 function welcome() {
-  bubble('bot', md('안녕하세요! **어디물어**예요 🎣\n출발지와 날짜, 가고 싶은 지역을 알려 주시면 공공데이터로 바다 상태를 확인하고 포인트·가는 길·주변 정보까지 정리해 드릴게요.'));
+  bubble('bot', md('안녕하세요! **오늘의낚시**예요 🎣\n출발지와 날짜, 가고 싶은 지역을 알려 주시면 공공데이터로 바다 상태를 확인하고 포인트·가는 길·주변 정보까지 정리해 드릴게요.'));
   renderMessage({ type: 'actions', buttons: [
     { label: '오늘 부산 대표 포인트 알려줘', message: '오늘 부산 대표 포인트 알려줘' },
     { label: '이번주 토요일 부산 추천해줘', message: '이번주 토요일 부산 추천해줘' },

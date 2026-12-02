@@ -1,4 +1,4 @@
-/* 어디물어 가입 없이 체험(try.html) 전용. 공통 모양(대화 말풍선·카드·브리핑)은 style.css 를 그대로 쓰고, 한 화면을 위아래로 넘기는 체험 틀만 둔다. */
+/* 오늘의낚시 가입 없이 체험(try.html) 전용. 공통 모양(대화 말풍선·카드·브리핑)은 style.css 를 그대로 쓰고, 한 화면을 위아래로 넘기는 체험 틀만 둔다. */
 .app.try{height:auto;min-height:100dvh;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 .try .top{position:sticky;top:0;z-index:5}
 .try .brand{color:inherit;text-decoration:none}

@@ -87,7 +87,7 @@ test('물어보기 창 안의 잠긴 버튼·카드는 안내 창 없이 신청 
   assert.doesNotMatch(chatPart.replace(/case 'beta_lock'[\s\S]*?break;/, ''), /openBeta\(/, '잠긴 버튼에서 안내 창을 열지 않음');
 });
 
-test('체험 바닥글: 어디물어 소개 대신 의견 보내기(가입 없이 /v1/demo/opinion)', () => {
+test('체험 바닥글: 오늘의낚시 소개 대신 의견 보내기(가입 없이 /v1/demo/opinion)', () => {
   const h = read('try.html'), js = read('try.js');
   const foot = h.slice(h.indexOf('class="try-foot"'), h.indexOf('</section>', h.indexOf('class="try-foot"')));
   assert.doesNotMatch(foot, /about\.html/);

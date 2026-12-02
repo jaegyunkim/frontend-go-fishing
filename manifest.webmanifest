@@ -1,6 +1,6 @@
 {
-  "name": "어디물어 — 바다낚시 출조 AI 에이전트(베타)",
-  "short_name": "어디물어",
+  "name": "오늘의낚시 — 바다낚시 출조 AI 에이전트(베타)",
+  "short_name": "오늘의낚시",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

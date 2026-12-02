@@ -7,7 +7,7 @@ export function approvalMailto(loginId, temporaryPassword) {
   if (typeof temporaryPassword !== 'string' || !temporaryPassword) throw new Error('임시 비밀번호가 없어요.');
   const subject = '바다낚시 출조 AI 에이전트, 가입이 승인되었어요!';
   const body = [
-    '안녕하세요! 바다낚시 출조 AI 에이전트 ‘어디물어’에 오신 것을 환영해요.',
+    '안녕하세요! 바다낚시 출조 AI 에이전트 ‘오늘의낚시’에 오신 것을 환영해요.',
     '',
     '신청하신 가입이 승인되었어요. 아래 주소에서 서비스를 이용해 주세요.',
     'https://jaegyunkim.github.io/frontend-go-fishing/',
@@ -18,7 +18,7 @@ export function approvalMailto(loginId, temporaryPassword) {
     '위 임시 비밀번호로 로그인하신 뒤, 안전한 이용을 위해 비밀번호를 꼭 변경해 주세요.',
     '임시 비밀번호는 다른 사람에게 공유하지 말아 주세요.',
     '',
-    '어디물어와 함께 안전하고 즐거운 바다낚시를 준비해 보세요.',
+    '오늘의낚시와 함께 안전하고 즐거운 바다낚시를 준비해 보세요.',
     '감사해요.'
   ].join('\r\n');
   return `mailto:${encodeURIComponent(recipient)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
