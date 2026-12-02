@@ -2,6 +2,16 @@
 
 에이전트 순환: Claude → Codex → Antigravity → Cursor → Claude
 
+## 이후 변경: 관리자 2단계 인증 화면·내 기록 지우기·Lighthouse 보정·버전 확인 장치 (`main` 커밋 b0a5648, v1.34.4 / 서비스 워커 v111, 2026-12-02 Claude, 배포 완료)
+
+- **로그인 6자리 번호** `index.html` `#totpField`(`autocomplete=one-time-code`, 평소 숨김): 서버가 `MFA_REQUIRED`·`BAD_TOTP` 를 주면 비밀번호를 지우지 않고 번호 칸을 열어 다시 로그인. `auth.js` `login(loginId, password, totp)`
+- **관리자 「보안」 탭** `admin.*`: 꺼져 있으면 위에 `#mfaBanner`. 켜기 = setup → QR(`qrcode-generator@1.4.4` jsDelivr, SRI sha384 고정)·수동 입력 키 → 번호 확인(enable). 끄기도 번호 필요
+- **내 기록 지우기**: 설정 `#btnPurge` → 「삭제」 입력 창 → `POST /v1/me/purge` → 대화 화면 비우고 지운 건수 알림. `privacy.html` 이용자 권리에 「설정 → 내 기록 지우기」
+- **Lighthouse**: 브랜드 링크 aria-label → title(이름 불일치 해소), wcs.naver.com·ssl.pstatic.net preconnect. 운영 체험 화면 성능 86·접근성 100·모범 사례 79·SEO 100(남은 감점: 네이버 분석 외부 쿠키·DevTools Issues)
+- **버전 올리기 확인** `.githooks/pre-commit` + `scripts/check-version-bump.mjs`: html·js·css 를 바꾸고 `?v=`/서비스 워커 버전을 안 올리면 커밋 거부. 각 복제본에서 `git config core.hooksPath .githooks` 필요(이 맥미니는 설정됨). 올리기는 `node scripts/bump-version.mjs`
+- **Canva**: 예전 디자인 6개(배너 시안·UI/UX 시안·라이트 테마·라이트 테마 후보·인스타그램 캐러셀·초기 베타 캐러셀)의 「어디물어」 글자와 제목을 「오늘의낚시」로, 길어진 글자 칸은 한 줄로 맞춤
+- 시험: `node --test` 109 통과(새 `test/mfa.test.mjs`). 백엔드 backend-go-fishing `macmini` 5953445 먼저 배포
+
 ## 이후 변경: 관리자 개인정보 삭제·체험 주소 가림 (`main` 커밋 a695d32, v1.34.2 / 서비스 워커 v109, 2026-12-02 Claude, 배포 완료)
 
 - 사용자 탭 작업 줄에 「개인정보 삭제」(빨간 버튼): 확인 창에 아이디를 그대로 입력해야 `POST /v1/admin/users/:id/purge-data` 실행(틀리면 「아이디가 맞지 않아 지우지 않았어요」). 대화·출발지·의견·로그인 위치·선호·추천 기록 삭제, 계정은 남김. 결과는 건수로 알림
